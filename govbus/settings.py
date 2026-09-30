@@ -134,3 +134,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'home'
 LOGIN_URL = 'login'
+
+# Razorpay Payment Gateway (Test Keys)
+RAZORPAY_KEY_ID = 'rzp_test_YourKeyHere'
+RAZORPAY_KEY_SECRET = 'YourSecretHere'
