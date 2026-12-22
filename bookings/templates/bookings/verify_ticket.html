@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Ticket (Conductor) - GovBus{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container">
+        <h3 class="fw-bold mb-0"><i class="bi bi-qr-code-scan me-2"></i>Conductor / Admin Ticket Verification</h3>
+        <p class="text-muted mb-0">Enter or scan a Ticket Number (e.g., <code>TKT-GB...</code>) or Booking ID (e.g., <code>GB...</code>) to verify passenger boarding.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <form method="GET" action="{% url 'verify_ticket' %}">
+                    <label class="form-label fw-semibold">Ticket Number / Booking ID</label>
+                    <div class="input-group input-group-lg">
+                        <input type="text" name="q" class="form-control" placeholder="e.g. TKT-GB5F6B9CC5" value="{{ query }}" autofocus required>
+                        <button type="submit" class="btn btn-primary-custom px-4 fw-bold">
+                            <i class="bi bi-search me-1"></i> Verify
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% if not_found %}
+                <div class="alert alert-danger rounded-4 p-4 shadow-sm text-center">
+                    <i class="bi bi-x-circle-fill display-5 d-block mb-2"></i>
+                    <h5 class="fw-bold mb-1">Ticket Not Found</h5>
+                    <p class="mb-0">No ticket matched <strong>{{ query }}</strong>. Please check the number and try again.</p>
+                </div>
+            {% elif ticket %}
+                <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
+                    <div class="p-4 text-white text-center
+                        {% if ticket.booking.status == 'CONFIRMED' %}bg-success
+                        {% elif ticket.booking.status == 'COMPLETED' %}bg-primary
+                        {% else %}bg-danger{% endif %}">
+                        {% if ticket.booking.status == 'CONFIRMED' %}
+                            <i class="bi bi-check-circle-fill display-4 mb-1 d-block"></i>
+                            <h4 class="fw-bold mb-0">VALID TICKET — READY TO BOARD</h4>
+                        {% elif ticket.booking.status == 'COMPLETED' %}
+                            <i class="bi bi-patch-check-fill display-4 mb-1 d-block"></i>
+                            <h4 class="fw-bold mb-0">ALREADY VERIFIED / BOARDED</h4>
+                        {% else %}
+                            <i class="bi bi-slash-circle-fill display-4 mb-1 d-block"></i>
+                            <h4 class="fw-bold mb-0">CANCELLED — DO NOT BOARD</h4>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <small class="text-muted d-block">Ticket Number</small>
+                                <span class="fw-bold fs-5">{{ ticket.ticket_number }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <small class="text-muted d-block">Passenger</small>
+                                <span class="fw-bold fs-5">{{ ticket.booking.passenger_name }}</span>
+                                <small class="d-block text-muted">{{ ticket.booking.passenger_phone }}</small>
+                            </div>
+                            <div class="col-sm-6">
+                                <small class="text-muted d-block">Route</small>
+                                <span class="fw-bold">{{ ticket.booking.schedule.route.source }} &rarr; {{ ticket.booking.schedule.route.destination }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <small class="text-muted d-block">Bus &amp; Seat</small>
+                                <span class="fw-bold">{{ ticket.booking.schedule.bus.bus_number }} &bull; Seat {{ ticket.booking.seat_number|stringformat:"02d" }}</span>
+                            </div>
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Travel Date</small>
+                                <span class="fw-bold">{{ ticket.booking.travel_date }}</span>
+                            </div>
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Quota</small>
+                                <span class="fw-semibold">{{ ticket.booking.get_concession_type_display }}</span>
+                            </div>
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Amount Paid</small>
+                                <span class="fw-bold text-success">₹{{ ticket.booking.amount }}</span>
+                            </div>
+                        </div>
+
+                        {% if ticket.booking.status == 'CONFIRMED' %}
+                            <form method="POST" action="{% url 'verify_ticket' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="mark_completed">
+                                <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                                <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill fw-bold">
+                                    <i class="bi bi-check2-all me-1"></i> Mark as Boarded / Completed
+                                </button>
+                            </form>
+                        {% elif ticket.verified_at %}
+                            <div class="alert alert-light border rounded-3 mb-0 text-center small">
+                                Verified on <strong>{{ ticket.verified_at|date:"d M Y H:i" }}</strong>
+                                {% if ticket.verified_by %}by <strong>{{ ticket.verified_by.username }}</strong>{% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if recent_verified %}
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="card-header bg-white border-bottom py-3 px-4">
+                        <h6 class="fw-bold mb-0">Recently Verified Tickets</h6>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="px-4">Ticket</th>
+                                    <th>Route</th>
+                                    <th>Verified By</th>
+                                    <th class="px-4 text-end">Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vt in recent_verified %}
+                                <tr>
+                                    <td class="px-4 fw-semibold">{{ vt.ticket_number }}</td>
+                                    <td>{{ vt.booking.schedule.route.source }} &rarr; {{ vt.booking.schedule.route.destination }}</td>
+                                    <td>{{ vt.verified_by.username|default:"Staff" }}</td>
+                                    <td class="px-4 text-end text-muted small">{{ vt.verified_at|date:"d M, H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

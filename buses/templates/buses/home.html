@@ -4,54 +4,72 @@
 <!-- Hero Section -->
 <section class="hero-section position-relative">
     <div class="container">
-        <div class="row mb-5">
-            <!-- Hero Text - Full Center -->
+        <div class="row mb-4">
             <div class="col-12 text-center">
-                <h1 class="display-4 fw-bold mb-3" style="white-space: nowrap;">TN Smart Travel Bus Planner</h1>
-                <p class="lead text-white-50 mb-0">Book local bus tickets quickly, securely, and conveniently.</p>
+                <h1 class="display-4 fw-bold mb-3">{{ t.hero_title }}</h1>
+                <p class="lead text-white mb-0" style="opacity: 0.92;">{{ t.hero_subtitle }}</p>
             </div>
         </div>
 
-
         <!-- Search Box -->
         <div class="row justify-content-center mt-4">
-            <div class="col-lg-10">
-                <div class="card p-4 border-0 shadow-lg text-dark" style="border-radius: 15px;">
+            <div class="col-lg-11">
+                <div class="card p-4 border-0 shadow-lg text-dark" style="border-radius: 16px;">
                     <form action="{% url 'search' %}" method="GET">
-                        <div class="row g-3 align-items-end">
+                        <!-- Trip Type Toggle -->
+                        <div class="d-flex justify-content-start gap-2 mb-3">
+                            <input type="radio" class="btn-check" name="trip_type" id="oneWayOpt" value="oneway" checked>
+                            <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="oneWayOpt">
+                                <i class="bi bi-arrow-right me-1"></i>{{ t.trip_one_way }}
+                            </label>
+                            <input type="radio" class="btn-check" name="trip_type" id="roundTripOpt" value="round">
+                            <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="roundTripOpt">
+                                <i class="bi bi-arrow-left-right me-1"></i>{{ t.trip_round }}
+                            </label>
+                        </div>
+
+                        <div class="row g-3 align-items-end text-start">
                             <div class="col-md-3">
-                                <label class="form-label text-dark fw-semibold mb-1"><i
-                                        class="bi bi-geo-alt-fill text-primary me-2"></i>From</label>
-                                <input type="text" class="form-control form-control-lg bg-light border-0" name="source"
-                                    placeholder="Leaving from" required>
+                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-geo-alt-fill text-primary me-1"></i>{{ t.label_from }}</label>
+                                <input type="text" class="form-control form-control-lg" name="source" list="cityOptions" placeholder="Leaving from" autocomplete="off" required>
                             </div>
 
                             <!-- Swap Icon -->
                             <div class="col-md-1 d-none d-md-flex align-items-center justify-content-center">
-                                <button type="button" class="btn btn-outline-secondary rounded-circle mt-3"
-                                    style="width: 40px; height: 40px; border-color: #e0e0e0;" id="swapBtn">
+                                <button type="button" class="btn btn-outline-secondary rounded-circle" style="width: 42px; height: 42px;" id="swapBtn" title="Swap cities">
                                     <i class="bi bi-arrow-left-right"></i>
                                 </button>
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label text-dark fw-semibold mb-1"><i
-                                        class="bi bi-geo-alt-fill text-danger me-2"></i>To</label>
-                                <input type="text" class="form-control form-control-lg bg-light border-0"
-                                    name="destination" placeholder="Going to" required>
+                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ t.label_to }}</label>
+                                <input type="text" class="form-control form-control-lg" name="destination" list="cityOptions" placeholder="Going to" autocomplete="off" required>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label text-dark fw-semibold mb-1"><i
-                                        class="bi bi-calendar-event-fill text-success me-2"></i>Date of Journey</label>
-                                <input type="date" class="form-control form-control-lg bg-light border-0"
-                                    name="travel_date" id="travelDate" required>
+
+                            <div class="col-md-2" id="travelDateCol">
+                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-calendar-event-fill text-success me-1"></i>{{ t.label_date }}</label>
+                                <input type="date" class="form-control form-control-lg" name="travel_date" id="travelDate" required>
                             </div>
-                            <div class="col-md-2">
-                                <button type="submit"
-                                    class="btn btn-primary-custom btn-lg w-100 fw-bold rounded-3">Search Buses</button>
+
+                            <div class="col-md-2 d-none" id="returnDateCol">
+                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-calendar-check-fill text-warning me-1"></i>{{ t.label_return_date }}</label>
+                                <input type="date" class="form-control form-control-lg" name="return_date" id="returnDate">
+                            </div>
+
+                            <div class="col-md-3" id="searchBtnCol">
+                                <button type="submit" class="btn btn-primary-custom btn-lg w-100 fw-bold rounded-3">
+                                    <i class="bi bi-search me-1"></i>{{ t.btn_search_buses }}
+                                </button>
                             </div>
                         </div>
                     </form>
+
+                    <!-- Shared City Autocomplete List -->
+                    <datalist id="cityOptions">
+                        {% for city in cities %}
+                            <option value="{{ city }}"></option>
+                        {% endfor %}
+                    </datalist>
                 </div>
             </div>
         </div>
@@ -62,30 +80,29 @@
 <section class="py-5 bg-white">
     <div class="container">
         <div class="text-center mb-5">
-            <h2 class="fw-bold">Why Choose GovBus?</h2>
-            <p class="text-muted">Experience the best in class public transportation</p>
+            <h2 class="fw-bold">{{ t.why_choose }}</h2>
+            <p class="text-muted">{{ t.why_subtitle }}</p>
         </div>
         <div class="row g-4 text-center">
             <div class="col-md-4">
                 <div class="card h-100 p-4 border-0 bg-light rounded-4 card-hover">
                     <div class="display-4 text-primary mb-3"><i class="bi bi-lightning-charge-fill"></i></div>
-                    <h5 class="fw-bold">Easy Booking</h5>
-                    <p class="text-muted mb-0">Book your tickets in just a few clicks. No more standing in long queues.
-                    </p>
+                    <h5 class="fw-bold">Multi-Seat &amp; Round Trip</h5>
+                    <p class="text-muted mb-0">Book up to 6 seats together with instant Student &amp; Senior discounts.</p>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card h-100 p-4 border-0 bg-light rounded-4 card-hover">
-                    <div class="display-4 text-success mb-3"><i class="bi bi-shield-check"></i></div>
-                    <h5 class="fw-bold">Secure Tickets</h5>
-                    <p class="text-muted mb-0">Your digital tickets are securely stored in your account forever.</p>
+                    <div class="display-4 text-success mb-3"><i class="bi bi-geo-alt-fill"></i></div>
+                    <h5 class="fw-bold">Live Status &amp; Route Map</h5>
+                    <p class="text-muted mb-0">Track on-time/delay badges and explore real GPS stops across Tamil Nadu.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 p-4 border-0 rounded-4 card-hover">
+                <div class="card h-100 p-4 border-0 bg-light rounded-4 card-hover">
                     <div class="display-4 text-warning mb-3"><i class="bi bi-qr-code-scan"></i></div>
-                    <h5 class="fw-bold">Digital QR Tickets</h5>
-                    <p class="text-muted mb-0">Show your QR ticket on your mobile device to the conductor.</p>
+                    <h5 class="fw-bold">Digital QR &amp; PDF Tickets</h5>
+                    <p class="text-muted mb-0">Download crisp PDF tickets and verify instantly with conductor QR check.</p>
                 </div>
             </div>
         </div>
@@ -96,41 +113,37 @@
 <section class="py-5">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="fw-bold mb-0">Popular Routes</h3>
-            <a href="{% url 'search' %}" class="btn btn-outline-primary rounded-pill px-4">View All</a>
+            <h3 class="fw-bold mb-0">{{ t.popular_routes }}</h3>
+            <a href="{% url 'search' %}" class="btn btn-outline-custom rounded-pill px-4">{{ t.view_all }}</a>
         </div>
 
         <div class="row g-4">
             {% for route in popular_routes %}
             <div class="col-md-6 col-lg-4">
-                <div class="card border-0 rounded-4 card-hover">
-                    <div class="card-body p-4">
+                <div class="card border-0 rounded-4 card-hover h-100">
+                    <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2"><i
-                                    class="bi bi-signpost-split me-1"></i> {{ route.distance }} km</span>
+                            <span class="badge bg-primary-subtle rounded-pill px-3 py-2"><i class="bi bi-signpost-split me-1"></i> {{ route.distance }} km</span>
                             <span class="text-success fw-bold">₹{{ route.base_fare }}</span>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center justify-content-between flex-grow-1">
                             <div class="text-center">
                                 <h5 class="fw-bold mb-0">{{ route.source }}</h5>
                             </div>
                             <div class="text-muted px-2">
-                                <i class="bi bi-arrow-right fs-4"></i>
+                                <i class="bi bi-arrow-left-right fs-5"></i>
                             </div>
                             <div class="text-center">
                                 <h5 class="fw-bold mb-0">{{ route.destination }}</h5>
                             </div>
                         </div>
                         <hr class="text-muted my-3 opacity-25">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <small class="text-muted"><i class="bi bi-clock me-1"></i> ~{{ route.estimated_duration
-                                }}</small>
-                            <form action="{% url 'search' %}" method="GET">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <small class="text-muted text-nowrap"><i class="bi bi-clock me-1"></i> ~{{ route.estimated_duration }}</small>
+                            <form action="{% url 'search' %}" method="GET" class="popular-route-form">
                                 <input type="hidden" name="source" value="{{ route.source }}">
                                 <input type="hidden" name="destination" value="{{ route.destination }}">
-                                <!-- Need JS to inject today's date -->
-                                <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3">Book
-                                    Now</button>
+                                <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3 text-nowrap">{{ t.btn_book_now }}</button>
                             </form>
                         </div>
                     </div>
@@ -149,27 +162,52 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Set min date to today for travel date input
         var today = new Date().toISOString().split('T')[0];
         var dateInput = document.getElementById('travelDate');
+        var returnInput = document.getElementById('returnDate');
+        var returnCol = document.getElementById('returnDateCol');
+        var searchBtnCol = document.getElementById('searchBtnCol');
+        var oneWayOpt = document.getElementById('oneWayOpt');
+        var roundTripOpt = document.getElementById('roundTripOpt');
+
         if (dateInput) {
             dateInput.setAttribute('min', today);
-            dateInput.value = today; // Default to today
+            dateInput.value = today;
+        }
+        if (returnInput) {
+            returnInput.setAttribute('min', today);
+            var tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+            returnInput.value = tomorrow;
         }
 
-        // Add hidden dates to popular routes forms
-        var forms = document.querySelectorAll('form[action="{% url "search" %}"]');
-        forms.forEach(function (form) {
-            if (!form.querySelector('input[type="date"]')) {
-                var input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'travel_date';
-                input.value = today;
-                form.appendChild(input);
+        function updateTripMode() {
+            if (roundTripOpt && roundTripOpt.checked) {
+                returnCol.classList.remove('d-none');
+                returnInput.required = true;
+                searchBtnCol.classList.remove('col-md-3');
+                searchBtnCol.classList.add('col-md-1');
+                searchBtnCol.querySelector('button').innerHTML = '<i class="bi bi-search"></i>';
+            } else {
+                returnCol.classList.add('d-none');
+                returnInput.required = false;
+                searchBtnCol.classList.remove('col-md-1');
+                searchBtnCol.classList.add('col-md-3');
+                searchBtnCol.querySelector('button').innerHTML = '<i class="bi bi-search me-1"></i>{{ t.btn_search_buses }}';
             }
+        }
+        if (oneWayOpt && roundTripOpt) {
+            oneWayOpt.addEventListener('change', updateTripMode);
+            roundTripOpt.addEventListener('change', updateTripMode);
+        }
+
+        document.querySelectorAll('form.popular-route-form').forEach(function (form) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'travel_date';
+            input.value = today;
+            form.appendChild(input);
         });
 
-        // Swap functionality
         var swapBtn = document.getElementById('swapBtn');
         if (swapBtn) {
             swapBtn.addEventListener('click', function () {

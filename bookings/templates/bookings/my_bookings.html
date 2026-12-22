@@ -3,7 +3,7 @@
 {% block content %}
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0">My Bookings</h3>
+        <h3 class="fw-bold mb-0">{{ t.nav_my_bookings }}</h3>
         <a href="{% url 'search' %}" class="btn btn-primary-custom rounded-pill px-4">Book New Ticket</a>
     </div>
 
@@ -23,7 +23,7 @@
                             <th class="py-3 px-4">Booking ID</th>
                             <th class="py-3">Journey</th>
                             <th class="py-3">Date</th>
-                            <th class="py-3">Seat</th>
+                            <th class="py-3">Seat &amp; Fare</th>
                             <th class="py-3">Status</th>
                             <th class="py-3 text-end px-4">Action</th>
                         </tr>
@@ -31,57 +31,52 @@
                     <tbody>
                         {% for booking in bookings %}
                         <tr>
-                            <td class="px-4 fw-semibold text-primary">{{ booking.booking_id }}</td>
+                            <td class="px-4">
+                                <div class="fw-semibold" style="color: var(--primary-blue);">{{ booking.booking_id }}</div>
+                                {% if booking.payment_id %}
+                                    <small class="text-muted" style="font-size: 0.72rem;">{{ booking.payment_id }}</small>
+                                {% endif %}
+                            </td>
                             <td>
                                 <div class="fw-bold">{{ booking.schedule.route.source }} &rarr; {{ booking.schedule.route.destination }}</div>
-                                <small class="text-muted">{{ booking.schedule.bus.bus_number }}</small>
+                                <small class="text-muted">{{ booking.schedule.bus.bus_number }} ({{ booking.schedule.bus.bus_type }})</small>
                             </td>
                             <td>
                                 <div>{{ booking.travel_date|date:"d M Y" }}</div>
                                 <small class="text-muted">{{ booking.schedule.departure_time|time:"H:i" }}</small>
                             </td>
-                            <td class="fw-bold">{{ booking.seat_number|stringformat:"02d" }}</td>
+                            <td>
+                                <div class="fw-bold">Seat {{ booking.seat_number|stringformat:"02d" }} &bull; ₹{{ booking.amount }}</div>
+                                {% if booking.concession_type != 'GENERAL' %}
+                                    <span class="badge bg-info-subtle text-info rounded-pill" style="font-size: 0.7rem;">{{ booking.concession_type }}</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 {% if booking.status == 'CONFIRMED' %}
                                     <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">CONFIRMED</span>
+                                {% elif booking.status == 'COMPLETED' %}
+                                    <span class="badge bg-primary-subtle rounded-pill px-2 py-1">COMPLETED</span>
                                 {% elif booking.status == 'CANCELLED' %}
                                     <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">CANCELLED</span>
                                 {% else %}
                                     <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1">{{ booking.status }}</span>
                                 {% endif %}
                             </td>
-                            <td class="text-end px-4">
+                            <td class="text-end px-4 text-nowrap">
                                 {% if booking.status != 'CANCELLED' and booking.ticket %}
                                     <a href="{% url 'ticket_view' booking.ticket.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1">View</a>
+                                    <a href="{% url 'ticket_pdf' booking.ticket.id %}" class="btn btn-sm btn-outline-success rounded-pill px-2 me-1" title="Download PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 me-1" data-bs-toggle="modal" data-bs-target="#rateModal{{ booking.id }}" title="Rate Bus">
+                                        <i class="bi bi-star{% if booking.review %}-fill{% endif %}"></i>
+                                    </button>
                                 {% endif %}
-                                
+
                                 {% if booking.status == 'CONFIRMED' %}
                                     <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#cancelModal{{ booking.id }}">
                                         Cancel
                                     </button>
-                                    
-                                    <!-- Cancel Modal -->
-                                    <div class="modal fade text-start" id="cancelModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content rounded-4 border-0">
-                                                <div class="modal-header border-bottom-0 pb-0">
-                                                    <h5 class="modal-title fw-bold">Cancel Booking</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                </div>
-                                                <div class="modal-body pb-0">
-                                                    <p>Are you sure you want to cancel booking <strong>{{ booking.booking_id }}</strong>?</p>
-                                                    <p class="text-danger small mb-0"><i class="bi bi-exclamation-triangle me-1"></i> This action cannot be undone.</p>
-                                                </div>
-                                                <div class="modal-footer border-top-0 pt-4">
-                                                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-                                                    <form action="{% url 'cancel_booking' booking.id %}" method="POST">
-                                                        {% csrf_token %}
-                                                        <button type="submit" class="btn btn-danger rounded-pill px-4">Yes, Cancel</button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
                                 {% endif %}
                             </td>
                         </tr>
@@ -90,6 +85,70 @@
                 </table>
             </div>
         </div>
+
+        <!-- Modals rendered outside table -->
+        {% for booking in bookings %}
+            {% if booking.status == 'CONFIRMED' %}
+            <div class="modal fade" id="cancelModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0">
+                        <div class="modal-header border-bottom-0 pb-0">
+                            <h5 class="modal-title fw-bold">Cancel Booking</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body pb-0">
+                            <p>Are you sure you want to cancel booking <strong>{{ booking.booking_id }}</strong>?</p>
+                            <p class="text-danger small mb-0"><i class="bi bi-exclamation-triangle me-1"></i> This action cannot be undone.</p>
+                        </div>
+                        <div class="modal-footer border-top-0 pt-4">
+                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                            <form action="{% url 'cancel_booking' booking.id %}" method="POST">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger rounded-pill px-4">Yes, Cancel</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if booking.status != 'CANCELLED' %}
+            <div class="modal fade" id="rateModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0">
+                        <form action="{% url 'submit_review' booking.id %}" method="POST">
+                            {% csrf_token %}
+                            <div class="modal-header border-bottom-0 pb-0">
+                                <h5 class="modal-title fw-bold"><i class="bi bi-star-fill text-warning me-2"></i>Rate {{ booking.schedule.bus.bus_number }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small mb-3">{{ booking.schedule.route.source }} &rarr; {{ booking.schedule.route.destination }} ({{ booking.travel_date }})</p>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Rating</label>
+                                    <select name="rating" class="form-select" required>
+                                        <option value="5" {% if booking.review.rating == 5 %}selected{% endif %}>★★★★★ (5 - Excellent)</option>
+                                        <option value="4" {% if booking.review.rating == 4 %}selected{% endif %}>★★★★☆ (4 - Good)</option>
+                                        <option value="3" {% if booking.review.rating == 3 %}selected{% endif %}>★★★☆☆ (3 - Average)</option>
+                                        <option value="2" {% if booking.review.rating == 2 %}selected{% endif %}>★★☆☆☆ (2 - Below Average)</option>
+                                        <option value="1" {% if booking.review.rating == 1 %}selected{% endif %}>★☆☆☆☆ (1 - Poor)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label fw-semibold">Comment (optional)</label>
+                                    <textarea name="comment" class="form-control" rows="3" placeholder="How was your journey?">{{ booking.review.comment|default:'' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-top-0">
+                                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                                <button type="submit" class="btn btn-primary-custom rounded-pill px-4">Submit Review</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
     {% endif %}
 </div>
 {% endblock %}

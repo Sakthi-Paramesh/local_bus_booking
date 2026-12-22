@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics Dashboard - GovBus{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="bi bi-bar-chart-line-fill me-2"></i>GovBus Analytics Dashboard</h3>
+            <p class="text-muted mb-0">Live fleet insights, revenue summary, and schedule status controls ({{ today }})</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'verify_ticket' %}" class="btn btn-primary-custom rounded-pill px-3"><i class="bi bi-qr-code-scan me-1"></i>Verify Ticket</a>
+            <a href="/admin/" class="btn btn-outline-custom rounded-pill px-3"><i class="bi bi-gear me-1"></i>Django Admin</a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-success text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="opacity-75">Total Revenue</small>
+                        <h3 class="fw-bold mb-0">₹{{ total_revenue|floatformat:2 }}</h3>
+                    </div>
+                    <i class="bi bi-currency-rupee display-5 opacity-75"></i>
+                </div>
+                <small class="opacity-75 mt-2">Discounts given: ₹{{ total_discount|floatformat:2 }}</small>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="opacity-75">Today's Bookings</small>
+                        <h3 class="fw-bold mb-0">{{ today_bookings_count }}</h3>
+                    </div>
+                    <i class="bi bi-ticket-detailed display-5 opacity-75"></i>
+                </div>
+                <small class="opacity-75 mt-2">Total: {{ total_bookings_count }} ({{ confirmed_count }} confirmed)</small>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-warning text-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="opacity-75">Today Occupancy</small>
+                        <h3 class="fw-bold mb-0">{{ occupancy_pct }}%</h3>
+                    </div>
+                    <i class="bi bi-pie-chart-fill display-5 opacity-75"></i>
+                </div>
+                <small class="opacity-75 mt-2">Active buses: {{ active_buses_count }}</small>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-dark text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="opacity-75">Avg Passenger Rating</small>
+                        <h3 class="fw-bold mb-0">{% if avg_rating %}{{ avg_rating }}/5{% else %}N/A{% endif %}</h3>
+                    </div>
+                    <i class="bi bi-star-fill display-5 text-warning"></i>
+                </div>
+                <small class="opacity-75 mt-2">Based on {{ review_count }} review(s)</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4 mb-5">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Route-wise Bookings &amp; Revenue</h5>
+                <canvas id="routeChart" height="120"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Active Bus Types</h5>
+                <canvas id="busTypeChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Bookings Trend (Last 7 Days)</h5>
+                <canvas id="trendChart" height="110"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Today's Live Bus Status</h5>
+                <canvas id="statusChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Status Management Table -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+            <h5 class="fw-bold mb-0"><i class="bi bi-broadcast text-danger me-2"></i>Update Today's Live Bus Status</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4">Bus</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Seats Left</th>
+                        <th>Current Status</th>
+                        <th class="px-4 text-end">Quick Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sched in today_schedules %}
+                    <tr>
+                        <td class="px-4 fw-bold">{{ sched.bus.bus_number }}<br><small class="text-muted fw-normal">{{ sched.bus.bus_type }}</small></td>
+                        <td>{{ sched.route.source }} &rarr; {{ sched.route.destination }}</td>
+                        <td>{{ sched.departure_time|time:"H:i" }}</td>
+                        <td>{{ sched.available_seats }} / {{ sched.bus.total_seats }}</td>
+                        <td>
+                            {% if sched.status == 'ON_TIME' %}
+                                <span class="badge bg-success-subtle text-success rounded-pill px-3">On Time</span>
+                            {% elif sched.status == 'DELAYED' %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3">{{ sched.status_display_badge }}</span>
+                            {% elif sched.status == 'DEPARTED' %}
+                                <span class="badge bg-info text-dark rounded-pill px-3">Departed</span>
+                            {% else %}
+                                <span class="badge bg-danger rounded-pill px-3">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 text-end">
+                            <form method="POST" class="d-inline-flex align-items-center gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="schedule_id" value="{{ sched.id }}">
+                                <select name="status" class="form-select form-select-sm" style="width: 120px;">
+                                    {% for val, label in status_choices %}
+                                        <option value="{{ val }}" {% if sched.status == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="number" name="delay_minutes" value="{{ sched.delay_minutes }}" min="0" max="360" class="form-control form-control-sm" style="width: 72px;" title="Delay minutes">
+                                <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No schedules for today.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    const routeLabels = {{ route_labels_json|safe }};
+    const routeCounts = {{ route_counts_json|safe }};
+    const routeRevenues = {{ route_revenues_json|safe }};
+    const busTypeLabels = {{ bus_type_labels_json|safe }};
+    const busTypeCounts = {{ bus_type_counts_json|safe }};
+    const statusLabels = {{ status_labels_json|safe }};
+    const statusCounts = {{ status_counts_json|safe }};
+    const trendLabels = {{ trend_labels_json|safe }};
+    const trendCounts = {{ trend_counts_json|safe }};
+
+    new Chart(document.getElementById('routeChart'), {
+        type: 'bar',
+        data: {
+            labels: routeLabels.length ? routeLabels : ['No bookings yet'],
+            datasets: [
+                {
+                    label: 'Bookings',
+                    data: routeCounts.length ? routeCounts : [0],
+                    backgroundColor: '#ff6600',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Revenue (₹)',
+                    data: routeRevenues.length ? routeRevenues : [0],
+                    backgroundColor: '#198754',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'top' } } }
+    });
+
+    new Chart(document.getElementById('busTypeChart'), {
+        type: 'doughnut',
+        data: {
+            labels: busTypeLabels,
+            datasets: [{ data: busTypeCounts, backgroundColor: ['#ff6600', '#0d6efd', '#198754', '#ffc107'] }]
+        },
+        options: { responsive: true }
+    });
+
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trendLabels,
+            datasets: [{
+                label: 'Bookings',
+                data: trendCounts,
+                borderColor: '#ff6600',
+                backgroundColor: 'rgba(255,102,0,0.12)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'pie',
+        data: {
+            labels: statusLabels,
+            datasets: [{ data: statusCounts, backgroundColor: ['#198754', '#ffc107', '#0dcaf0', '#dc3545'] }]
+        },
+        options: { responsive: true }
+    });
+</script>
+{% endblock %}

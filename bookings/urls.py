@@ -8,5 +8,7 @@ urlpatterns = [
     path('payment/verify/', views.payment_verify, name='payment_verify'),
     path('my-bookings/', views.my_bookings, name='my_bookings'),
     path('ticket/<int:ticket_id>/', views.ticket_view, name='ticket_view'),
+    path('ticket/<int:ticket_id>/pdf/', views.ticket_pdf, name='ticket_pdf'),
+    path('verify/', views.verify_ticket, name='verify_ticket'),
     path('cancel/<int:booking_id>/', views.cancel_booking, name='cancel_booking'),
 ]

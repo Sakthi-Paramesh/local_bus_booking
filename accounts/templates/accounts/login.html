@@ -10,7 +10,7 @@
     }
     
     .login-image-side {
-        background: url('{% static "images/dd5114e4c8dd0bce083be415be1e9837.jpg" %}') no-repeat center center;
+        background: url('{% static "images/govbus_hero_hd.jpg" %}') no-repeat 60% center;
         background-size: cover;
         min-height: 100%;
         position: relative;
@@ -83,7 +83,7 @@
                                         <input class="form-check-input bg-light border-secondary" type="checkbox" id="rememberMe">
                                         <label class="form-check-label text-muted small" for="rememberMe">Remember me</label>
                                     </div>
-                                    <a href="#" class="text-decoration-none small text-primary">Forgot Password?</a>
+                                    <a href="{% url 'password_reset' %}" class="text-decoration-none small" style="color: var(--primary-blue);">Forgot Password?</a>
                                 </div>
                                 
                                 <button type="submit" class="btn btn-primary-custom w-100 btn-lg rounded-pill fw-bold mb-4 shadow-sm" style="background: linear-gradient(135deg, var(--primary-blue), #ff8c00);">

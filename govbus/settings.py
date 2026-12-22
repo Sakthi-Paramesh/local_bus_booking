@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'govbus.context_processors.ui_language',
             ],
         },
     },
@@ -138,3 +139,7 @@ LOGIN_URL = 'login'
 # Razorpay Payment Gateway (Test Keys)
 RAZORPAY_KEY_ID = 'rzp_test_YourKeyHere'
 RAZORPAY_KEY_SECRET = 'YourSecretHere'
+
+# Email backend (prints password reset & ticket confirmation emails to console in dev)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@govbus.local'

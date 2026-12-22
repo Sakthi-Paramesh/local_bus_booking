@@ -4,77 +4,125 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
     #map { height: 400px; width: 100%; border-radius: 0 0 16px 16px; }
+    .rating-pill {
+        background-color: #fff8e1;
+        color: #b8860b;
+        border: 1px solid #ffe082;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="bg-primary-subtle py-4 mb-5">
+<div class="bg-primary-subtle py-4 mb-4">
     <div class="container">
-        <!-- Modify Search Form -->
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body p-4">
                 <form action="{% url 'search' %}" method="GET">
+                    <div class="d-flex gap-2 mb-3">
+                        <input type="radio" class="btn-check" name="trip_type" id="searchOneWay" value="oneway" {% if trip_type != 'round' %}checked{% endif %}>
+                        <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchOneWay">{{ t.trip_one_way }}</label>
+                        <input type="radio" class="btn-check" name="trip_type" id="searchRound" value="round" {% if trip_type == 'round' %}checked{% endif %}>
+                        <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchRound">{{ t.trip_round }}</label>
+                    </div>
                     <div class="row g-3 align-items-end">
-                        <div class="col-md-3">
-                            <label class="form-label text-muted fw-semibold mb-1">From</label>
-                            <input type="text" class="form-control" name="source" value="{{ source|default:'' }}" required>
+                        <div class="col-md-2">
+                            <label class="form-label text-muted fw-semibold mb-1">{{ t.label_from }}</label>
+                            <input type="text" class="form-control" name="source" list="searchCityOptions" value="{{ source|default:'' }}" autocomplete="off" required>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-muted fw-semibold mb-1">To</label>
-                            <input type="text" class="form-control" name="destination" value="{{ destination|default:'' }}" required>
+                        <div class="col-md-2">
+                            <label class="form-label text-muted fw-semibold mb-1">{{ t.label_to }}</label>
+                            <input type="text" class="form-control" name="destination" list="searchCityOptions" value="{{ destination|default:'' }}" autocomplete="off" required>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-muted fw-semibold mb-1">Date</label>
+                        <div class="col-md-2">
+                            <label class="form-label text-muted fw-semibold mb-1">{{ t.label_date }}</label>
                             <input type="date" class="form-control" name="travel_date" id="travelDate" value="{{ travel_date|default:'' }}" required>
                         </div>
+                        <div class="col-md-2 {% if trip_type != 'round' %}d-none{% endif %}" id="returnDateWrap">
+                            <label class="form-label text-muted fw-semibold mb-1">{{ t.label_return_date }}</label>
+                            <input type="date" class="form-control" name="return_date" id="returnDate" value="{{ return_date|default:'' }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label text-muted fw-semibold mb-1">{{ t.filter_bus_type }}</label>
+                            <select class="form-select" name="bus_type">
+                                <option value="">All Types</option>
+                                {% for bt in bus_types %}
+                                    <option value="{{ bt }}" {% if bus_type == bt %}selected{% endif %}>{{ bt }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary-custom w-100 fw-bold">{{ t.btn_search_buses }}</button>
+                        </div>
+                    </div>
+
+                    <!-- Filters Row -->
+                    <div class="row g-3 mt-1 align-items-center">
                         <div class="col-md-3">
-                            <button type="submit" class="btn btn-primary-custom w-100 fw-bold">Modify Search</button>
+                            <select class="form-select form-select-sm" name="time_slot">
+                                <option value="">{{ t.filter_time }}: All</option>
+                                <option value="morning" {% if time_slot == 'morning' %}selected{% endif %}>Morning (Before 12:00)</option>
+                                <option value="afternoon" {% if time_slot == 'afternoon' %}selected{% endif %}>Afternoon (12:00 - 17:00)</option>
+                                <option value="evening" {% if time_slot == 'evening' %}selected{% endif %}>Evening (After 17:00)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select form-select-sm" name="sort">
+                                <option value="time_asc" {% if sort_by == 'time_asc' %}selected{% endif %}>{{ t.filter_sort }}: Earliest Departure</option>
+                                <option value="fare_asc" {% if sort_by == 'fare_asc' %}selected{% endif %}>Fare: Low to High</option>
+                                <option value="fare_desc" {% if sort_by == 'fare_desc' %}selected{% endif %}>Fare: High to Low</option>
+                                <option value="seats_desc" {% if sort_by == 'seats_desc' %}selected{% endif %}>Most Seats Available</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <button type="submit" class="btn btn-sm btn-outline-custom rounded-pill px-3 me-1">{{ t.btn_apply_filters }}</button>
+                            <a href="{% url 'search' %}?source={{ source }}&destination={{ destination }}&travel_date={{ travel_date }}" class="btn btn-sm btn-light rounded-pill px-3">{{ t.btn_reset }}</a>
                         </div>
                     </div>
                 </form>
+                <datalist id="searchCityOptions">
+                    {% for city in cities %}
+                        <option value="{{ city }}"></option>
+                    {% endfor %}
+                </datalist>
             </div>
         </div>
     </div>
 </div>
 
 <div class="container mb-5">
-    <h4 class="fw-bold mb-4">Search Results 
+    <h4 class="fw-bold mb-4">{{ t.search_results }}
         {% if source and destination %}
-            <span class="text-muted fs-5 fw-normal">({{ source }} to {{ destination }})</span>
+            <span class="text-muted fs-5 fw-normal">({{ source }} &rarr; {{ destination }} &bull; {{ travel_date }})</span>
         {% endif %}
     </h4>
 
     {% if not source %}
         <div class="row g-4 mb-4">
             <div class="col-12">
-                <h4 class="fw-bold mb-3 text-secondary">All Available Routes</h4>
+                <h5 class="fw-bold mb-2 text-secondary">{{ t.all_routes }} ({{ all_routes|length }})</h5>
             </div>
             {% for route in all_routes %}
             <div class="col-md-6 col-lg-4">
                 <div class="card border-0 shadow-sm rounded-4 card-hover h-100">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2"><i class="bi bi-signpost-split me-1"></i> {{ route.distance }} km</span>
+                            <span class="badge bg-primary-subtle rounded-pill px-3 py-2"><i class="bi bi-signpost-split me-1"></i> {{ route.distance }} km</span>
                             <span class="text-success fw-bold">₹{{ route.base_fare }}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between mb-3 flex-grow-1">
-                            <div class="text-center w-40">
-                                <h5 class="fw-bold mb-0 text-truncate" title="{{ route.source }}">{{ route.source }}</h5>
-                            </div>
-                            <div class="text-muted px-2">
-                                <i class="bi bi-arrow-right fs-4"></i>
-                            </div>
-                            <div class="text-center w-40">
-                                <h5 class="fw-bold mb-0 text-truncate" title="{{ route.destination }}">{{ route.destination }}</h5>
-                            </div>
+                            <h5 class="fw-bold mb-0 text-truncate" title="{{ route.source }}">{{ route.source }}</h5>
+                            <i class="bi bi-arrow-right fs-4 text-muted px-2"></i>
+                            <h5 class="fw-bold mb-0 text-truncate" title="{{ route.destination }}">{{ route.destination }}</h5>
                         </div>
                         <hr class="text-muted my-3 opacity-25">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <small class="text-muted"><i class="bi bi-clock me-1"></i> ~{{ route.estimated_duration }}</small>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <small class="text-muted text-nowrap"><i class="bi bi-clock me-1"></i> ~{{ route.estimated_duration }}</small>
                             <form action="{% url 'search' %}" method="GET" class="route-form">
                                 <input type="hidden" name="source" value="{{ route.source }}">
                                 <input type="hidden" name="destination" value="{{ route.destination }}">
-                                <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3">Book Now</button>
+                                <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3 text-nowrap">{{ t.btn_book_now }}</button>
                             </form>
                         </div>
                     </div>
@@ -87,64 +135,115 @@
             </div>
             {% endfor %}
         </div>
-    {% elif not schedules %}
-        <div class="text-center py-5 text-muted">
-            <i class="bi bi-emoji-frown display-1 mb-3 text-warning"></i>
-            <h4>No buses found</h4>
-            <p>We couldn't find any buses for the selected route and date.</p>
-        </div>
     {% else %}
-        <div class="row g-4">
-            {% for schedule in schedules %}
-            <div class="col-12">
-                <div class="card border-0 shadow-sm rounded-4 card-hover overflow-hidden">
-                    <div class="row g-0">
-                        <div class="col-md-3 bg-light p-4 d-flex flex-column justify-content-center border-end">
-                            <h5 class="fw-bold mb-1 text-primary">{{ schedule.bus.bus_number }}</h5>
-                            <span class="badge bg-secondary mb-2" style="width: fit-content;">{{ schedule.bus.bus_type }}</span>
-                            <small class="text-muted">{{ schedule.bus.bus_name }}</small>
-                        </div>
-                        <div class="col-md-6 p-4">
-                            <div class="row text-center align-items-center">
-                                <div class="col-4">
-                                    <h4 class="fw-bold mb-0">{{ schedule.departure_time|time:"H:i" }}</h4>
-                                    <small class="text-muted">{{ schedule.route.source }}</small>
+        {% if not schedules %}
+            <div class="text-center py-5 bg-white rounded-4 shadow-sm text-muted">
+                <i class="bi bi-emoji-frown display-1 mb-3 text-warning"></i>
+                <h4>{{ t.no_buses }}</h4>
+                <p>{{ t.no_buses_desc }}</p>
+            </div>
+        {% else %}
+            <div class="row g-4">
+                {% for schedule in schedules %}
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4 card-hover overflow-hidden">
+                        <div class="row g-0">
+                            <div class="col-md-3 bg-light p-4 d-flex flex-column justify-content-center border-end">
+                                <h5 class="fw-bold mb-1" style="color: var(--primary-blue);">{{ schedule.bus.bus_number }}</h5>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <span class="badge bg-secondary">{{ schedule.bus.bus_type }}</span>
+                                    {% if schedule.status == 'ON_TIME' %}
+                                        <span class="badge bg-success-subtle text-success"><i class="bi bi-broadcast me-1"></i>{{ t.status_on_time }}</span>
+                                    {% elif schedule.status == 'DELAYED' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>{{ schedule.status_display_badge }}</span>
+                                    {% elif schedule.status == 'DEPARTED' %}
+                                        <span class="badge bg-info text-dark">{{ t.status_departed }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ t.status_cancelled }}</span>
+                                    {% endif %}
                                 </div>
-                                <div class="col-4">
-                                    <div class="text-muted small mb-1"><i class="bi bi-clock"></i> {{ schedule.route.estimated_duration }}</div>
-                                    <hr class="my-0">
-                                </div>
-                                <div class="col-4">
-                                    <h4 class="fw-bold mb-0">{{ schedule.arrival_time|time:"H:i" }}</h4>
-                                    <small class="text-muted">{{ schedule.route.destination }}</small>
+                                <small class="text-muted mb-2">{{ schedule.bus.bus_name }}</small>
+                                {% if schedule.avg_rating %}
+                                    <span class="badge rating-pill rounded-pill px-2 py-1" style="width: fit-content;">
+                                        <i class="bi bi-star-fill me-1"></i>{{ schedule.avg_rating|floatformat:1 }} ({{ schedule.review_count }})
+                                    </span>
+                                {% else %}
+                                    <small class="text-muted fst-italic">No ratings yet</small>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 p-4 d-flex align-items-center">
+                                <div class="row text-center align-items-center w-100">
+                                    <div class="col-4">
+                                        <h4 class="fw-bold mb-0">{{ schedule.departure_time|time:"H:i" }}</h4>
+                                        <small class="text-muted">{{ schedule.route.source }}</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted small mb-1"><i class="bi bi-clock"></i> {{ schedule.route.estimated_duration }}</div>
+                                        <hr class="my-1">
+                                        <small class="text-muted">{{ schedule.route.distance }} km</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <h4 class="fw-bold mb-0">{{ schedule.arrival_time|time:"H:i" }}</h4>
+                                        <small class="text-muted">{{ schedule.route.destination }}</small>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="col-md-3 p-4 d-flex flex-column justify-content-center align-items-md-end bg-light">
-                            <h3 class="fw-bold text-success mb-1">₹{{ schedule.fare }}</h3>
-                            <p class="text-muted small mb-3">
-                                {% if schedule.available_seats > 10 %}
-                                    <span class="text-success"><i class="bi bi-person-check-fill"></i> {{ schedule.available_seats }} Seats Available</span>
-                                {% else %}
-                                    <span class="text-danger"><i class="bi bi-exclamation-circle-fill"></i> Only {{ schedule.available_seats }} left!</span>
-                                {% endif %}
-                            </p>
-                            <div class="d-grid gap-2 w-100">
-                                <a href="{% url 'select_seat' schedule.id %}" class="btn btn-primary-custom rounded-pill">View Seats</a>
-                                <button type="button" class="btn btn-outline-custom rounded-pill view-map-btn" 
-                                    data-bs-toggle="modal" data-bs-target="#mapModal"
-                                    data-stops='[{% for stop in schedule.route.stops.all %}{"name": "{{ stop.stop_name }}", "lat": {{ stop.latitude|default:"null" }}, "lng": {{ stop.longitude|default:"null" }}}{% if not forloop.last %},{% endif %}{% endfor %}]'
-                                    data-route="{{ schedule.route.source }} to {{ schedule.route.destination }}">
-                                    <i class="bi bi-map me-1"></i> Route Map
-                                </button>
+                            <div class="col-md-3 p-4 d-flex flex-column justify-content-center align-items-md-end bg-light">
+                                <h3 class="fw-bold text-success mb-1">₹{{ schedule.fare }}</h3>
+                                <p class="text-muted small mb-3">
+                                    {% if schedule.available_seats > 10 %}
+                                        <span class="text-success"><i class="bi bi-person-check-fill"></i> {{ schedule.available_seats }} Seats Left</span>
+                                    {% else %}
+                                        <span class="text-danger"><i class="bi bi-exclamation-circle-fill"></i> Only {{ schedule.available_seats }} left!</span>
+                                    {% endif %}
+                                </p>
+                                <div class="d-grid gap-2 w-100">
+                                    <a href="{% url 'select_seat' schedule.id %}{% if return_schedules %}?return_schedule={{ return_schedules.0.id }}{% endif %}" class="btn btn-primary-custom rounded-pill">{{ t.btn_view_seats }}</a>
+                                    <button type="button" class="btn btn-outline-custom rounded-pill view-map-btn"
+                                        data-bs-toggle="modal" data-bs-target="#mapModal"
+                                        data-stops='[{% for stop in schedule.route.stops.all %}{"name": "{{ stop.stop_name|escapejs }}", "lat": {{ stop.latitude|default:"null" }}, "lng": {{ stop.longitude|default:"null" }}, "arr": "{{ stop.arrival_time|time:"H:i"|default:"" }}", "dep": "{{ stop.departure_time|time:"H:i"|default:"" }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'
+                                        data-route="{{ schedule.route.source }} to {{ schedule.route.destination }}">
+                                        <i class="bi bi-map me-1"></i> {{ t.btn_route_map }}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+                {% endfor %}
             </div>
-            {% endfor %}
-        </div>
-        </div>
+        {% endif %}
+
+        {% if trip_type == 'round' %}
+            <div class="mt-5 pt-4 border-top">
+                <h4 class="fw-bold mb-4">
+                    <i class="bi bi-arrow-return-left text-primary me-2"></i>Return Buses
+                    <span class="text-muted fs-5 fw-normal">({{ destination }} &rarr; {{ source }} &bull; {{ return_date }})</span>
+                </h4>
+                {% if not return_schedules %}
+                    <div class="alert alert-light border rounded-4">No return buses found for {{ return_date }}. Try a different return date.</div>
+                {% else %}
+                    <div class="row g-3">
+                        {% for rsched in return_schedules %}
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-4 card-hover">
+                                <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold">{{ rsched.departure_time|time:"H:i" }} &rarr; {{ rsched.arrival_time|time:"H:i" }}</div>
+                                        <small class="text-muted">{{ rsched.bus.bus_number }} ({{ rsched.bus.bus_type }}) &bull; {{ rsched.available_seats }} seats</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="fw-bold text-success">₹{{ rsched.fare }}</div>
+                                        <a href="{% url 'select_seat' rsched.id %}" class="btn btn-sm btn-outline-custom rounded-pill px-3 mt-1">Book Return</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
     {% endif %}
 </div>
 
@@ -152,17 +251,17 @@
 <div class="modal fade" id="mapModal" tabindex="-1" aria-labelledby="mapModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header bg-primary-subtle text-primary border-0 rounded-top-4">
+      <div class="modal-header bg-primary-subtle border-0 rounded-top-4">
         <h5 class="modal-title fw-bold" id="mapModalLabel"><i class="bi bi-map me-2"></i> Route Map: <span id="mapRouteName"></span></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0">
+        <div id="stopsBar" class="px-4 py-2 bg-light border-bottom small text-muted"></div>
         <div id="map"></div>
       </div>
     </div>
   </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
@@ -171,17 +270,33 @@
     document.addEventListener('DOMContentLoaded', function() {
         var today = new Date().toISOString().split('T')[0];
         var dateInput = document.getElementById('travelDate');
-        if(dateInput) {
+        var returnWrap = document.getElementById('returnDateWrap');
+        var returnInput = document.getElementById('returnDate');
+        var oneWay = document.getElementById('searchOneWay');
+        var roundTrip = document.getElementById('searchRound');
+
+        if (dateInput) {
             dateInput.setAttribute('min', today);
-            if (!dateInput.value) {
-                dateInput.value = today;
+            if (!dateInput.value) dateInput.value = today;
+        }
+        if (returnInput) {
+            returnInput.setAttribute('min', today);
+        }
+        function toggleReturn() {
+            if (roundTrip && roundTrip.checked) {
+                returnWrap.classList.remove('d-none');
+                if (!returnInput.value) returnInput.value = today;
+            } else {
+                returnWrap.classList.add('d-none');
             }
         }
+        if (oneWay && roundTrip) {
+            oneWay.addEventListener('change', toggleReturn);
+            roundTrip.addEventListener('change', toggleReturn);
+        }
 
-        // Add hidden dates to all route forms
-        var forms = document.querySelectorAll('form.route-form');
-        forms.forEach(function(form) {
-            if(!form.querySelector('input[type="date"]')) {
+        document.querySelectorAll('form.route-form').forEach(function(form) {
+            if (!form.querySelector('input[name="travel_date"]')) {
                 var input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'travel_date';
@@ -193,7 +308,6 @@
         var map = null;
         var markers = [];
         var polyline = null;
-
         const mapModalEl = document.getElementById('mapModal');
         if (mapModalEl) {
             mapModalEl.addEventListener('shown.bs.modal', function (event) {
@@ -201,41 +315,44 @@
                 const stopsData = button.getAttribute('data-stops');
                 const routeName = button.getAttribute('data-route');
                 document.getElementById('mapRouteName').innerText = routeName;
-                
+
                 let stops = [];
-                try {
-                    stops = JSON.parse(stopsData);
-                } catch(e) { console.error("Error parsing stops", e); }
+                try { stops = JSON.parse(stopsData); } catch(e) { console.error(e); }
+
+                const bar = document.getElementById('stopsBar');
+                bar.innerHTML = stops.map(s => {
+                    const t = s.dep || s.arr;
+                    return `<span class="me-2"><i class="bi bi-geo-fill text-primary"></i> <strong>${s.name}</strong>${t ? ' (' + t + ')' : ''}</span>`;
+                }).join(' &rarr; ') || 'No stop timings available.';
 
                 if (!map) {
                     map = L.map('map').setView([11.0, 79.0], 8);
-                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors'
                     }).addTo(map);
                 }
-                
-                // Clear existing
+
                 markers.forEach(m => map.removeLayer(m));
                 markers = [];
                 if (polyline) map.removeLayer(polyline);
-                
+
                 const latlngs = [];
-                stops.forEach(stop => {
+                stops.forEach((stop, i) => {
                     if (stop.lat && stop.lng) {
-                        const marker = L.marker([stop.lat, stop.lng]).addTo(map)
-                            .bindPopup(`<b>${stop.name}</b>`);
+                        const info = `<b>${i + 1}. ${stop.name}</b>` +
+                            (stop.arr ? `<br>Arrival: ${stop.arr}` : '') +
+                            (stop.dep ? `<br>Departure: ${stop.dep}` : '');
+                        const marker = L.marker([stop.lat, stop.lng]).addTo(map).bindPopup(info);
                         markers.push(marker);
                         latlngs.push([stop.lat, stop.lng]);
                     }
                 });
 
                 if (latlngs.length > 0) {
-                    polyline = L.polyline(latlngs, {color: 'red', weight: 4}).addTo(map);
-                    map.fitBounds(polyline.getBounds(), {padding: [30, 30]});
+                    polyline = L.polyline(latlngs, {color: '#ff6600', weight: 4}).addTo(map);
+                    map.fitBounds(polyline.getBounds(), {padding: [40, 40]});
                 }
-                
-                // Fix map rendering issue in modal
-                setTimeout(function(){ map.invalidateSize(); }, 100);
+                setTimeout(function(){ map.invalidateSize(); }, 150);
             });
         }
     });

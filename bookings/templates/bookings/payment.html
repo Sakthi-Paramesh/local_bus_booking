@@ -4,13 +4,9 @@
 
 {% block extra_css %}
 <style>
-    .payment-card {
-        border-radius: 20px;
-        border: none;
-        box-shadow: 0 10px 40px rgba(0,0,0,0.12);
-    }
+    .payment-card { border-radius: 20px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.12); }
     .payment-header {
-        background: linear-gradient(135deg, #1a73e8, #0d47a1);
+        background: linear-gradient(135deg, #ff6600, #e65100);
         border-radius: 20px 20px 0 0;
         padding: 30px;
         color: white;
@@ -45,14 +41,8 @@
         cursor: pointer;
         transition: transform 0.2s, box-shadow 0.2s;
     }
-    .pay-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(255,107,0,0.4);
-    }
-    .secure-badge {
-        color: #28a745;
-        font-size: 0.85rem;
-    }
+    .pay-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,107,0,0.4); }
+    .secure-badge { color: #28a745; font-size: 0.85rem; }
 </style>
 {% endblock %}
 
@@ -60,17 +50,14 @@
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-6 col-md-8">
-
             <div class="payment-card card">
-                <!-- Header -->
                 <div class="payment-header">
                     <i class="bi bi-credit-card-2-front-fill fs-1 mb-2 d-block"></i>
                     <h4 class="fw-bold mb-1">Complete Payment</h4>
-                    <p class="text-white-50 mb-2">Secure & Safe Transaction</p>
-                    <div class="fare-badge">₹{{ booking_amount }}</div>
+                    <p class="text-white-50 mb-2">Secure &amp; Safe Transaction</p>
+                    <div class="fare-badge">₹{{ booking_amount|floatformat:2 }}</div>
                 </div>
 
-                <!-- Booking Summary -->
                 <div class="card-body p-4">
                     <h6 class="fw-bold text-muted mb-3 text-uppercase" style="font-size:0.75rem; letter-spacing:1px;">Booking Summary</h6>
 
@@ -80,7 +67,7 @@
                     </div>
                     <div class="info-row">
                         <span class="text-muted"><i class="bi bi-geo-alt me-2"></i>Route</span>
-                        <span class="fw-bold">{{ schedule.route.source }} → {{ schedule.route.destination }}</span>
+                        <span class="fw-bold">{{ schedule.route.source }} &rarr; {{ schedule.route.destination }}</span>
                     </div>
                     <div class="info-row">
                         <span class="text-muted"><i class="bi bi-calendar me-2"></i>Travel Date</span>
@@ -95,98 +82,106 @@
                         <span class="fw-bold">{{ schedule.bus.bus_number }}</span>
                     </div>
                     <div class="info-row">
-                        <span class="text-muted"><i class="bi bi-ticket-perforated me-2"></i>Seat</span>
-                        <span class="fw-bold text-primary fs-5">{{ seat_number }}</span>
+                        <span class="text-muted"><i class="bi bi-ticket-perforated me-2"></i>Seat(s)</span>
+                        <span class="fw-bold text-primary">
+                            {% for sn in seat_numbers %}{{ sn|stringformat:"02d" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        </span>
                     </div>
-
-                    <hr class="my-3">
-
                     <div class="info-row">
+                        <span class="text-muted"><i class="bi bi-tag me-2"></i>Quota</span>
+                        <span class="fw-semibold">{{ concession_label }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="text-muted">Base Fare</span>
+                        <span>₹{{ base_total|floatformat:2 }}</span>
+                    </div>
+                    {% if discount_total > 0 %}
+                    <div class="info-row text-success">
+                        <span>Concession Discount</span>
+                        <span class="fw-bold">-₹{{ discount_total|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="info-row pt-3">
                         <span class="fw-bold fs-5">Total Amount</span>
-                        <span class="fw-bold fs-4 text-success">₹{{ booking_amount }}</span>
+                        <span class="fw-bold fs-4 text-success">₹{{ booking_amount|floatformat:2 }}</span>
                     </div>
 
-                    <!-- Hidden form for payment verification -->
                     <form id="paymentForm" method="POST" action="{% url 'payment_verify' %}">
                         {% csrf_token %}
                         <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
                         <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
                         <input type="hidden" name="razorpay_signature" id="razorpay_signature">
                         {% if demo_mode %}
-                        <input type="hidden" name="demo_payment" value="1">
+                            <input type="hidden" name="demo_payment" value="1">
                         {% endif %}
                     </form>
 
                     {% if demo_mode %}
-                    <!-- Demo Mode: Razorpay keys not yet configured -->
-                    <div class="alert alert-warning rounded-3 mt-3 mb-0" style="font-size:0.85rem;">
-                        <i class="bi bi-info-circle me-1"></i>
-                        <strong>Demo Mode:</strong> Razorpay keys not configured. Click below to simulate payment.
-                    </div>
-                    <form method="POST" action="{% url 'payment_verify' %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="demo_payment" value="1">
-                        <button type="submit" class="pay-btn mt-3">
-                            <i class="bi bi-check-circle-fill me-2"></i> Simulate Payment & Confirm Booking
-                        </button>
-                    </form>
+                        <div class="alert alert-warning rounded-3 mt-3 mb-0" style="font-size:0.85rem;">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Demo Mode:</strong> Razorpay test keys not configured. Click below to simulate payment.
+                        </div>
+                        <form method="POST" action="{% url 'payment_verify' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="demo_payment" value="1">
+                            <button type="submit" class="pay-btn mt-3">
+                                <i class="bi bi-check-circle-fill me-2"></i> Simulate Payment &amp; Confirm Booking
+                            </button>
+                        </form>
                     {% else %}
-                    <button class="pay-btn mt-4" id="payNowBtn">
-                        <i class="bi bi-lock-fill me-2"></i> Pay ₹{{ booking_amount }} Securely
-                    </button>
+                        <button class="pay-btn mt-4" id="payNowBtn">
+                            <i class="bi bi-lock-fill me-2"></i> Pay ₹{{ booking_amount|floatformat:2 }} Securely
+                        </button>
                     {% endif %}
 
                     <div class="text-center mt-3 secure-badge">
-                        <i class="bi bi-shield-check me-1"></i> 256-bit SSL Encrypted · Powered by Razorpay
+                        <i class="bi bi-shield-check me-1"></i> 256-bit SSL Encrypted &middot; Powered by Razorpay
                     </div>
-
                     <div class="text-center mt-2">
-                        <a href="{% url 'confirm_booking' %}" class="text-muted small">← Go Back</a>
+                        <a href="{% url 'confirm_booking' %}" class="text-muted small">&larr; Go Back</a>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if not demo_mode %}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-    var options = {
-        "key": "{{ razorpay_key_id }}",
-        "amount": "{{ razorpay_order.amount }}",
-        "currency": "INR",
-        "name": "GovBus",
-        "description": "Bus Ticket - {{ schedule.route.source }} to {{ schedule.route.destination }}",
-        "order_id": "{{ razorpay_order.id }}",
-        "handler": function (response) {
-            document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
-            document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
-            document.getElementById('razorpay_signature').value = response.razorpay_signature;
-            document.getElementById('paymentForm').submit();
-        },
-        "prefill": {
-            "name": "{{ passenger_name }}",
-            "contact": "{{ passenger_phone }}"
-        },
-        "theme": {
-            "color": "#1a73e8"
-        },
-        "modal": {
-            "ondismiss": function() {
-                document.getElementById('payNowBtn').disabled = false;
-                document.getElementById('payNowBtn').innerHTML = '<i class="bi bi-lock-fill me-2"></i> Pay ₹{{ booking_amount }} Securely';
+    const payNowBtn = document.getElementById('payNowBtn');
+    if (payNowBtn) {
+        const options = {
+            "key": "{{ razorpay_key_id }}",
+            "amount": "{{ razorpay_order.amount }}",
+            "currency": "INR",
+            "name": "GovBus",
+            "description": "Bus Ticket - {{ schedule.route.source }} to {{ schedule.route.destination }}",
+            "order_id": "{{ razorpay_order.id }}",
+            "handler": function (response) {
+                document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+                document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
+                document.getElementById('razorpay_signature').value = response.razorpay_signature;
+                document.getElementById('paymentForm').submit();
+            },
+            "prefill": { "name": "{{ passenger_name }}", "contact": "{{ passenger_phone }}" },
+            "theme": { "color": "#ff6600" },
+            "modal": {
+                "ondismiss": function() {
+                    payNowBtn.disabled = false;
+                    payNowBtn.innerHTML = '<i class="bi bi-lock-fill me-2"></i> Pay ₹{{ booking_amount|floatformat:2 }} Securely';
+                }
             }
-        }
-    };
-
-    document.getElementById('payNowBtn').addEventListener('click', function() {
-        this.disabled = true;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Opening Payment...';
-        var rzp = new Razorpay(options);
-        rzp.open();
-    });
+        };
+        payNowBtn.addEventListener('click', function() {
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Opening Payment...';
+            new Razorpay(options).open();
+        });
+    }
 </script>
+{% endif %}
 {% endblock %}

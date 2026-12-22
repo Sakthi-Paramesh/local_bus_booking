@@ -29,8 +29,12 @@
                                 <span class="fw-bold">{{ schedule.departure_time|time:"H:i" }}</span>
                             </div>
                             <div class="col-sm-4">
-                                <small class="text-muted d-block mb-1">Seat Number</small>
-                                <span class="badge bg-primary fs-6">{{ seat_number|stringformat:"02d" }}</span>
+                                <small class="text-muted d-block mb-1">Seat Number(s)</small>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for sn in seat_numbers %}
+                                        <span class="badge fs-6" style="background-color: var(--primary-blue);">{{ sn|stringformat:"02d" }}</span>
+                                    {% endfor %}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -38,7 +42,7 @@
                     <!-- Passenger Form -->
                     <form action="{% url 'confirm_booking' %}" method="POST">
                         {% csrf_token %}
-                        <h5 class="fw-bold mb-3">Passenger Details</h5>
+                        <h5 class="fw-bold mb-3">Passenger Details &amp; Concession Quota</h5>
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label class="form-label text-muted">Full Name</label>
@@ -46,30 +50,43 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted">Phone Number</label>
-                                <input type="tel" name="passenger_phone" class="form-control" value="{{ user.profile.phone|default:'' }}" required pattern="[0-9]{10}">
+                                <input type="tel" name="passenger_phone" class="form-control" value="{{ user.profile.phone|default:'' }}" required pattern="[0-9]{10}" placeholder="10-digit mobile number">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted">Concession / Quota</label>
+                                <select name="concession_type" id="concessionSelect" class="form-select">
+                                    {% for val, label in concession_choices %}
+                                        <option value="{{ val }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Bring valid Student / Senior Citizen ID card during boarding.</small>
                             </div>
                         </div>
 
-                        <!-- Payment Summary Demo -->
+                        <!-- Payment Summary -->
                         <div class="border-top pt-4">
                             <h5 class="fw-bold mb-3">Fare Summary</h5>
                             <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Base Fare</span>
-                                <span>₹{{ schedule.fare }}</span>
+                                <span class="text-muted">Base Fare ({{ seat_numbers|length }} × ₹{{ schedule.fare }})</span>
+                                <span id="baseFareDisplay">₹{{ base_total|floatformat:2 }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Concession Discount</span>
+                                <span id="discountDisplay">-₹0.00</span>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Taxes & Fees (Demo)</span>
+                                <span class="text-muted">Taxes &amp; Fees</span>
                                 <span>₹0.00</span>
                             </div>
                             <hr>
                             <div class="d-flex justify-content-between mb-4">
                                 <span class="fw-bold fs-5">Total Amount</span>
-                                <span class="fw-bold fs-5 text-success">₹{{ schedule.fare }}</span>
+                                <span class="fw-bold fs-5 text-success" id="totalDisplay">₹{{ final_total|floatformat:2 }}</span>
                             </div>
 
                             <div class="d-grid gap-2">
-                                <button type="submit" class="btn btn-success btn-lg rounded-pill fw-bold shadow-sm">Confirm Booking & Pay</button>
-                                <a href="{% url 'select_seat' schedule.id %}" class="btn btn-outline-secondary rounded-pill">Cancel & Go Back</a>
+                                <button type="submit" class="btn btn-success btn-lg rounded-pill fw-bold shadow-sm">Proceed to Payment</button>
+                                <a href="{% url 'select_seat' schedule.id %}" class="btn btn-outline-secondary rounded-pill">Cancel &amp; Go Back</a>
                             </div>
                         </div>
                     </form>
@@ -78,4 +95,26 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const baseTotal = parseFloat("{{ base_total|floatformat:2 }}");
+        const select = document.getElementById('concessionSelect');
+        const discountDisplay = document.getElementById('discountDisplay');
+        const totalDisplay = document.getElementById('totalDisplay');
+
+        const rates = { 'GENERAL': 0, 'STUDENT': 0.25, 'SENIOR': 0.25 };
+
+        function recalc() {
+            const rate = rates[select.value] || 0;
+            const discount = Math.round(baseTotal * rate * 100) / 100;
+            const finalAmt = Math.round((baseTotal - discount) * 100) / 100;
+            discountDisplay.textContent = '-₹' + discount.toFixed(2);
+            totalDisplay.textContent = '₹' + finalAmt.toFixed(2);
+        }
+        select.addEventListener('change', recalc);
+    });
+</script>
 {% endblock %}
