@@ -1,4 +1,4 @@
-# GovBus – Local Bus Ticket Booking System
+# NammaBus – Local Bus Ticket Booking System
 
 “Simple. Smart. Connected.”
 
