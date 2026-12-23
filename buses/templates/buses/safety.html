@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.safety_title }} - GovBus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #hospitalMap { height: 400px; width: 100%; border-radius: 14px; }
+    .sos-big-btn {
+        background: linear-gradient(135deg, #dc3545, #a71d2a);
+        color: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 150px;
+        height: 150px;
+        font-size: 1.8rem;
+        font-weight: 800;
+        box-shadow: 0 10px 30px rgba(220,53,69,0.5);
+        transition: transform 0.2s;
+    }
+    .sos-big-btn:hover { transform: scale(1.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-danger text-white py-4 mb-4">
+    <div class="container">
+        <h3 class="fw-bold mb-1"><i class="bi bi-shield-fill-exclamation me-2"></i>{{ t.safety_title }}</h3>
+        <p class="mb-0 opacity-75">{{ t.safety_subtitle }}</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- SOS Trigger + Helplines -->
+    <div class="row g-4 mb-5">
+        <div class="col-lg-5 text-center">
+            <div class="card border-0 shadow-lg rounded-4 p-4 h-100">
+                <h5 class="fw-bold text-danger mb-3">One-Tap Emergency SOS</h5>
+                <div class="my-3">
+                    <button type="button" id="sosTriggerBtn" class="sos-big-btn">SOS</button>
+                </div>
+                <p class="small text-muted mb-2">Logs your live GPS location &amp; creates an instant shareable alert link for your emergency contact.</p>
+                <div id="sosResult" class="alert alert-light border rounded-4 small text-start d-none mt-2"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3">Tamil Nadu Emergency Helplines</h5>
+                <div class="row g-2">
+                    {% for h in helplines %}
+                    <div class="col-sm-6">
+                        <a href="tel:{{ h.number }}" class="btn btn-outline-{{ h.color }} w-100 d-flex justify-content-between align-items-center p-3 rounded-3">
+                            <span><i class="bi {{ h.icon }} me-2"></i>{{ h.name }}</span>
+                            <strong class="fs-5">{{ h.number }}</strong>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-heart text-danger me-2"></i>Personal Emergency Contact</h5>
+                {% if user.is_authenticated %}
+                <form method="POST" action="{% url 'safety_sos' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_contact">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold">Contact Name</label>
+                            <input type="text" name="emergency_contact_name" class="form-control" value="{{ profile.emergency_contact_name|default:'' }}" placeholder="e.g. Amma / Friend" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Mobile Number</label>
+                            <input type="tel" name="emergency_contact_phone" class="form-control" value="{{ profile.emergency_contact_phone|default:'' }}" placeholder="10-digit number" required>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-danger w-100 rounded-pill">Save</button>
+                        </div>
+                    </div>
+                </form>
+                {% else %}
+                    <p class="text-muted mb-0"><a href="{% url 'login' %}">Login</a> to save a trusted family/friend emergency contact.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Nearby Hospitals Section -->
+    <div id="hospitals" class="card border-0 shadow-sm rounded-4 p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="fw-bold mb-0"><i class="bi bi-hospital-fill text-success me-2"></i>Nearby Government Hospitals</h4>
+            <div class="d-flex gap-2">
+                <select id="cityFilter" class="form-select form-select-sm" style="width: 180px;">
+                    <option value="">All Cities</option>
+                    {% for city in cities %}
+                        <option value="{{ city }}">{{ city }}</option>
+                    {% endfor %}
+                </select>
+                <button type="button" id="findNearestBtn" class="btn btn-sm btn-success rounded-pill px-3">
+                    <i class="bi bi-crosshair me-1"></i>Find Nearest (GPS)
+                </button>
+            </div>
+        </div>
+
+        <div id="hospitalMap" class="mb-4"></div>
+
+        <div class="row g-3" id="hospitalList"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const HOSPITALS = {{ hospitals_json|safe }};
+    const csrfToken = "{{ csrf_token }}";
+
+    // SOS button
+    document.getElementById('sosTriggerBtn').addEventListener('click', function() {
+        const btn = this;
+        const box = document.getElementById('sosResult');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        function sendAlert(lat, lng) {
+            fetch("{% url 'trigger_sos' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ lat: lat, lng: lng, note: 'Women Safety / Emergency SOS' })
+            })
+            .then(r => r.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.textContent = 'SOS';
+                box.classList.remove('d-none', 'alert-light');
+                box.classList.add('alert-danger');
+                const mapsHtml = data.maps_url ? `<br><a href="${data.maps_url}" target="_blank" class="fw-bold">Open Live Location Map &rarr;</a>` : '';
+                const waText = encodeURIComponent(`EMERGENCY SOS from GovBus! Need help. ${data.maps_url || ''}`);
+                box.innerHTML = `<strong><i class="bi bi-check-circle-fill me-1"></i>SOS Alert #${data.alert_id} Logged!</strong><br>Time: ${data.timestamp}` +
+                    (data.emergency_contact ? `<br>Contact: ${data.emergency_contact}` : '') + mapsHtml +
+                    `<div class="mt-2 d-flex gap-2 flex-wrap">
+                        <a href="tel:181" class="btn btn-sm btn-danger rounded-pill">Call 181</a>
+                        <a href="tel:100" class="btn btn-sm btn-dark rounded-pill">Call 100</a>
+                        <a href="https://wa.me/?text=${waText}" target="_blank" class="btn btn-sm btn-success rounded-pill">Share on WhatsApp</a>
+                    </div>`;
+            }).catch(() => {
+                btn.disabled = false;
+                btn.textContent = 'SOS';
+                alert('Network error — call 181 or 100 immediately!');
+            });
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => sendAlert(pos.coords.latitude, pos.coords.longitude),
+                () => sendAlert(null, null),
+                { timeout: 5000 }
+            );
+        } else {
+            sendAlert(null, null);
+        }
+    });
+
+    // Hospitals Leaflet Map
+    const hMap = L.map('hospitalMap').setView([11.2, 78.6], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(hMap);
+
+    let hMarkers = [];
+    let userLat = null, userLng = null;
+
+    function haversine(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function renderHospitals() {
+        const city = document.getElementById('cityFilter').value;
+        let items = HOSPITALS.filter(h => !city || h.city === city).map(h => {
+            const dist = (userLat !== null && userLng !== null) ? haversine(userLat, userLng, h.lat, h.lng) : null;
+            return { ...h, dist };
+        });
+        if (userLat !== null) items.sort((a, b) => a.dist - b.dist);
+
+        hMarkers.forEach(m => hMap.removeLayer(m));
+        hMarkers = [];
+        const pts = [];
+        const listEl = document.getElementById('hospitalList');
+        listEl.innerHTML = '';
+
+        items.forEach(h => {
+            const marker = L.marker([h.lat, h.lng]).addTo(hMap).bindPopup(
+                `<b>${h.name}</b><br>${h.city}<br>Phone: ${h.phone}`
+            );
+            hMarkers.push(marker);
+            pts.push([h.lat, h.lng]);
+
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4';
+            col.innerHTML = `
+                <div class="border rounded-3 p-3 h-100 bg-light">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <strong class="small">${h.name}</strong>
+                        ${h.dist !== null ? `<span class="badge bg-success ms-1">${h.dist.toFixed(1)} km</span>` : ''}
+                    </div>
+                    <div class="small text-muted">${h.city} &bull; ${h.address}</div>
+                    <div class="mt-2 d-flex gap-2">
+                        <a href="tel:${h.phone}" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0"><i class="bi bi-telephone me-1"></i>${h.phone}</a>
+                        <a href="https://maps.google.com/?q=${h.lat},${h.lng}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0">Directions</a>
+                    </div>
+                </div>`;
+            listEl.appendChild(col);
+        });
+
+        if (pts.length) hMap.fitBounds(pts, { padding: [30, 30] });
+    }
+
+    document.getElementById('cityFilter').addEventListener('change', renderHospitals);
+    document.getElementById('findNearestBtn').addEventListener('click', function() {
+        if (!navigator.geolocation) { alert('GPS not supported.'); return; }
+        navigator.geolocation.getCurrentPosition(pos => {
+            userLat = pos.coords.latitude;
+            userLng = pos.coords.longitude;
+            L.circleMarker([userLat, userLng], { color: '#0d6efd', radius: 8 }).addTo(hMap).bindPopup('You are here');
+            renderHospitals();
+        }, err => alert('Location error: ' + err.message));
+    });
+
+    renderHospitals();
+</script>
+{% endblock %}

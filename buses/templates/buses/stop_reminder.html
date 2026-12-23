@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.reminder_title }} - GovBus{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container">
+        <h3 class="fw-bold mb-1"><i class="bi bi-alarm-fill me-2 text-primary"></i>{{ t.reminder_title }}</h3>
+        <p class="text-muted mb-0">{{ t.reminder_subtitle }}</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3">Set Destination Stop Alarm</h5>
+                <form method="POST" action="{% url 'stop_reminder' %}" id="reminderForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Route</label>
+                        <select name="route_id" id="remRoute" class="form-select form-select-lg" required>
+                            <option value="">-- Choose Route --</option>
+                            {% for r in routes %}
+                                <option value="{{ r.id }}">{{ r.source }} &rarr; {{ r.destination }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Destination Stop</label>
+                        <select name="stop_id" id="remStop" class="form-select form-select-lg" required>
+                            <option value="">-- Select route first --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Notify Before Distance (km)</label>
+                        <select name="alert_distance_km" id="remDist" class="form-select">
+                            <option value="1.0">1.0 km before stop (~2 mins)</option>
+                            <option value="2.0" selected>2.0 km before stop (~5 mins)</option>
+                            <option value="5.0">5.0 km before stop (~10 mins)</option>
+                        </select>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="button" id="startTrackingBtn" class="btn btn-primary-custom btn-lg rounded-pill fw-bold">
+                            <i class="bi bi-geo-alt-fill me-1"></i> Start Live GPS Reminder
+                        </button>
+                        <button type="button" id="simulateBtn" class="btn btn-outline-warning rounded-pill fw-semibold">
+                            <i class="bi bi-bell-fill me-1"></i> Test / Simulate Stop Alert
+                        </button>
+                        {% if user.is_authenticated %}
+                            <button type="submit" class="btn btn-outline-success rounded-pill">
+                                <i class="bi bi-bookmark-check me-1"></i> Save Reminder to Account
+                            </button>
+                        {% endif %}
+                    </div>
+                </form>
+
+                <!-- Live Tracking Status Box -->
+                <div id="trackingStatus" class="alert alert-light border rounded-4 mt-4 d-none">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong id="statusTitle">Tracking active...</strong>
+                            <div class="small text-muted" id="statusDetail">Waiting for GPS signal</div>
+                        </div>
+                        <button type="button" id="stopTrackingBtn" class="btn btn-sm btn-danger rounded-pill px-3">Stop</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-bookmark-heart text-primary me-2"></i>Saved Stop Reminders</h5>
+                {% if not user.is_authenticated %}
+                    <p class="text-muted">You can use the live GPS alarm above right now without logging in, or <a href="{% url 'login' %}">login</a> to save reminders permanently.</p>
+                {% elif not saved_reminders %}
+                    <p class="text-muted">No saved reminders yet. Select a route and stop on the left!</p>
+                {% else %}
+                    <div class="list-group list-group-flush">
+                        {% for rem in saved_reminders %}
+                        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold">{{ rem.stop.stop_name }}</div>
+                                <small class="text-muted">{{ rem.route.source }} &rarr; {{ rem.route.destination }} &bull; Alert {{ rem.alert_distance_km }} km before</small>
+                            </div>
+                            <form method="POST" action="{% url 'stop_reminder' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="reminder_id" value="{{ rem.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const ROUTES_DATA = {{ routes_json|safe }};
+    const remRoute = document.getElementById('remRoute');
+    const remStop = document.getElementById('remStop');
+    const remDist = document.getElementById('remDist');
+    const statusBox = document.getElementById('trackingStatus');
+    const statusTitle = document.getElementById('statusTitle');
+    const statusDetail = document.getElementById('statusDetail');
+    let watchId = null, alerted = false;
+
+    remRoute.addEventListener('change', function() {
+        const rid = parseInt(this.value, 10);
+        const route = ROUTES_DATA.find(r => r.id === rid);
+        remStop.innerHTML = '';
+        if (!route || !route.stops.length) {
+            remStop.innerHTML = '<option value="">No stops found</option>';
+            return;
+        }
+        route.stops.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = `${s.order}. ${s.name}${s.arr ? ' (Arr ' + s.arr + ')' : ''}`;
+            opt.dataset.lat = s.lat || '';
+            opt.dataset.lng = s.lng || '';
+            opt.dataset.name = s.name;
+            remStop.appendChild(opt);
+        });
+    });
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function playChime() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [523, 659, 784].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                osc.connect(ctx.destination);
+                osc.start(ctx.currentTime + i * 0.22);
+                osc.stop(ctx.currentTime + i * 0.22 + 0.18);
+            });
+        } catch(e) {}
+    }
+
+    function triggerStopAlarm(stopName, distKm) {
+        playChime();
+        statusBox.classList.remove('d-none', 'alert-light');
+        statusBox.classList.add('alert-warning');
+        statusTitle.textContent = `Approaching ${stopName}!`;
+        statusDetail.textContent = `Only ${distKm.toFixed(2)} km away — get ready to alight!`;
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('GovBus Stop Reminder', { body: `Approaching ${stopName} (${distKm.toFixed(1)} km away).` });
+        }
+    }
+
+    document.getElementById('simulateBtn').addEventListener('click', function() {
+        const opt = remStop.selectedOptions[0];
+        const stopName = (opt && opt.dataset.name) ? opt.dataset.name : 'Your Selected Stop';
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        triggerStopAlarm(stopName, parseFloat(remDist.value) - 0.3);
+    });
+
+    document.getElementById('startTrackingBtn').addEventListener('click', function() {
+        const opt = remStop.selectedOptions[0];
+        if (!opt || !opt.dataset.lat || !opt.dataset.lng) {
+            alert('Please select a route and a destination stop first.');
+            return;
+        }
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported in this browser.');
+            return;
+        }
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        const targetLat = parseFloat(opt.dataset.lat);
+        const targetLng = parseFloat(opt.dataset.lng);
+        const threshold = parseFloat(remDist.value);
+        alerted = false;
+        statusBox.classList.remove('d-none', 'alert-warning');
+        statusBox.classList.add('alert-light');
+        statusTitle.textContent = `Tracking toward ${opt.dataset.name}...`;
+        statusDetail.textContent = `Alert set for ${threshold} km before arrival.`;
+
+        watchId = navigator.geolocation.watchPosition(pos => {
+            const dist = haversineKm(pos.coords.latitude, pos.coords.longitude, targetLat, targetLng);
+            statusDetail.textContent = `Current distance: ${dist.toFixed(2)} km away.`;
+            if (dist <= threshold && !alerted) {
+                alerted = true;
+                triggerStopAlarm(opt.dataset.name, dist);
+            }
+        }, err => {
+            statusDetail.textContent = 'GPS unavailable (' + err.message + '). Use Simulate Alert to test!';
+        }, { enableHighAccuracy: true });
+    });
+
+    document.getElementById('stopTrackingBtn').addEventListener('click', function() {
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        statusBox.classList.add('d-none');
+    });
+</script>
+{% endblock %}

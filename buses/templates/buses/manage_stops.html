@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Stops: {{ route.route_name }} - Local Bus Navigator{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <a href="{% url 'manage_routes' %}" class="small text-muted text-decoration-none">&larr; All Routes</a>
+            <h3 class="fw-bold mb-0">{{ route.route_name }}</h3>
+            <small class="text-muted">{{ route.source }} &rarr; {{ route.destination }} &bull; {{ stops|length }} stops &bull; ₹{{ route.base_fare }}</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'route_detail' route.id %}" class="btn btn-primary-custom rounded-pill px-4"><i class="bi bi-eye me-1"></i>Preview Timeline</a>
+            <a href="{% url 'edit_route' route.id %}" class="btn btn-outline-secondary rounded-pill px-3"><i class="bi bi-pencil me-1"></i>Edit Route</a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <!-- Left: Sequential Stops List + Reorder + Edit -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-list-ol text-danger me-2"></i>Sequential Stops (Add / Edit / Reorder / Delete)</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Stop Name</th>
+                                <th>Arr / Dep</th>
+                                <th class="text-end">Reorder / Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stop in stops %}
+                            <tr>
+                                <td>
+                                    <span class="badge {% if forloop.first %}bg-success{% elif forloop.last %}bg-danger{% else %}bg-secondary{% endif %} rounded-circle">{{ stop.stop_order }}</span>
+                                </td>
+                                <td class="fw-semibold">{{ stop.stop_name }}</td>
+                                <td class="small text-muted">
+                                    {{ stop.arrival_time|time:"H:i"|default:"--" }} / {{ stop.departure_time|time:"H:i"|default:"--" }}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <form method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="move_up">
+                                        <input type="hidden" name="stop_id" value="{{ stop.id }}">
+                                        <button type="submit" class="btn btn-sm btn-light rounded-circle" title="Move Up" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+                                    </form>
+                                    <form method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="move_down">
+                                        <input type="hidden" name="stop_id" value="{{ stop.id }}">
+                                        <button type="submit" class="btn btn-sm btn-light rounded-circle" title="Move Down" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" data-bs-toggle="modal" data-bs-target="#editStopModal{{ stop.id }}" title="Edit Stop"><i class="bi bi-pencil"></i></button>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete stop {{ stop.stop_name }}?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_stop">
+                                        <input type="hidden" name="stop_id" value="{{ stop.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Delete Stop"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No stops yet — add your first stop on the right!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add Schedule & Fare Lists -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-clock-fill text-danger me-2"></i>Add Bus Schedule &amp; Timings</h5>
+                <form method="POST" class="row g-2 align-items-end mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_schedule">
+                    <div class="col-md-4"><label class="small fw-semibold">Bus</label>{{ schedule_form.bus }}</div>
+                    <div class="col-md-4"><label class="small fw-semibold">Date</label>{{ schedule_form.travel_date }}</div>
+                    <div class="col-md-4"><label class="small fw-semibold">Fare (₹)</label>{{ schedule_form.fare }}</div>
+                    <div class="col-md-3"><label class="small fw-semibold">Departure</label>{{ schedule_form.departure_time }}</div>
+                    <div class="col-md-3"><label class="small fw-semibold">Arrival</label>{{ schedule_form.arrival_time }}</div>
+                    <div class="col-md-3"><label class="small fw-semibold">Status</label>{{ schedule_form.status }}</div>
+                    <div class="col-md-3"><button type="submit" class="btn btn-primary-custom w-100 rounded-pill">Add Timing</button></div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>Bus</th><th>Date</th><th>Time</th><th>Fare</th><th></th></tr></thead>
+                        <tbody>
+                            {% for sch in schedules %}
+                            <tr>
+                                <td class="small fw-bold">{{ sch.bus.bus_number }}</td>
+                                <td class="small">{{ sch.travel_date|date:"d M Y" }}</td>
+                                <td class="small">{{ sch.departure_time|time:"H:i" }} &rarr; {{ sch.arrival_time|time:"H:i" }}</td>
+                                <td class="small text-success fw-bold">₹{{ sch.fare }}</td>
+                                <td class="text-end">
+                                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="delete_schedule"><input type="hidden" name="schedule_id" value="{{ sch.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Add Stop + Add Fare -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-success me-2"></i>Add Intermediate Stop</h5>
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_stop">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Stop / Village Name</label>
+                        {{ stop_form.stop_name }}
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Seq #</label>
+                            {{ stop_form.stop_order }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Arrival</label>
+                            {{ stop_form.arrival_time }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Departure</label>
+                            {{ stop_form.departure_time }}
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Latitude</label>
+                            {{ stop_form.latitude }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Longitude</label>
+                            {{ stop_form.longitude }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom w-100 rounded-pill fw-bold">
+                        <i class="bi bi-plus-lg me-1"></i>Add Stop to Route
+                    </button>
+                </form>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-currency-rupee text-success me-1"></i>Stage Fare Details</h5>
+                <form method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_fare">
+                    <div class="row g-2">
+                        <div class="col-6">{{ fare_form.from_stop }}</div>
+                        <div class="col-6">{{ fare_form.to_stop }}</div>
+                        <div class="col-6">{{ fare_form.bus_type }}</div>
+                        <div class="col-6">{{ fare_form.fare_amount }}</div>
+                        <div class="col-12">{{ fare_form.notes }}</div>
+                        <div class="col-12"><button type="submit" class="btn btn-outline-custom w-100 rounded-pill fw-bold">Add Fare</button></div>
+                    </div>
+                </form>
+                <ul class="list-group list-group-flush small">
+                    {% for f in fares %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span>{{ f.from_stop|default:"Start" }} &rarr; {{ f.to_stop|default:"End" }} ({{ f.bus_type }})</span>
+                        <span class="d-flex align-items-center gap-2">
+                            <strong class="text-success">₹{{ f.fare_amount }}</strong>
+                            <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="delete_fare"><input type="hidden" name="fare_id" value="{{ f.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-lg"></i></button></form>
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Stop Modals -->
+{% for stop in stops %}
+<div class="modal fade" id="editStopModal{{ stop.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit_stop">
+                <input type="hidden" name="stop_id" value="{{ stop.id }}">
+                <div class="modal-header border-bottom-0">
+                    <h5 class="modal-title fw-bold">Edit Stop #{{ stop.stop_order }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Stop Name</label>
+                        <input type="text" name="stop_name" class="form-control" value="{{ stop.stop_name }}" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Seq #</label>
+                            <input type="number" name="stop_order" class="form-control" value="{{ stop.stop_order }}" min="1" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Arrival</label>
+                            <input type="time" name="arrival_time" class="form-control" value="{{ stop.arrival_time|time:'H:i' }}">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Departure</label>
+                            <input type="time" name="departure_time" class="form-control" value="{{ stop.departure_time|time:'H:i' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom rounded-pill px-4">Save Stop</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -21,4 +21,4 @@ class UserRegistrationForm(forms.ModelForm):
 class PassengerProfileForm(forms.ModelForm):
     class Meta:
         model = PassengerProfile
-        fields = ['phone', 'address', 'city']
+        fields = ['phone', 'address', 'city', 'emergency_contact_name', 'emergency_contact_phone']

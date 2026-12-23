@@ -20,20 +20,31 @@
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body p-4">
                 <form action="{% url 'search' %}" method="GET">
-                    <div class="d-flex gap-2 mb-3">
-                        <input type="radio" class="btn-check" name="trip_type" id="searchOneWay" value="oneway" {% if trip_type != 'round' %}checked{% endif %}>
-                        <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchOneWay">{{ t.trip_one_way }}</label>
-                        <input type="radio" class="btn-check" name="trip_type" id="searchRound" value="round" {% if trip_type == 'round' %}checked{% endif %}>
-                        <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchRound">{{ t.trip_round }}</label>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex gap-2">
+                            <input type="radio" class="btn-check" name="trip_type" id="searchOneWay" value="oneway" {% if trip_type != 'round' %}checked{% endif %}>
+                            <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchOneWay">{{ t.trip_one_way }}</label>
+                            <input type="radio" class="btn-check" name="trip_type" id="searchRound" value="round" {% if trip_type == 'round' %}checked{% endif %}>
+                            <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="searchRound">{{ t.trip_round }}</label>
+                        </div>
+                        <a href="{% url 'smart_planner' %}?source={{ source }}&destination={{ destination }}&travel_date={{ travel_date }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="bi bi-signpost-split me-1"></i>Try Smart Planner (Multi-Hop)
+                        </a>
                     </div>
                     <div class="row g-3 align-items-end">
                         <div class="col-md-2">
                             <label class="form-label text-muted fw-semibold mb-1">{{ t.label_from }}</label>
-                            <input type="text" class="form-control" name="source" list="searchCityOptions" value="{{ source|default:'' }}" autocomplete="off" required>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="searchSource" name="source" list="searchCityOptions" value="{{ source|default:'' }}" autocomplete="off" required>
+                                <button type="button" class="btn btn-outline-secondary btn-sm voice-btn" onclick="startGovBusVoice(document.getElementById('searchSource'), this)" title="{{ t.voice_search_tip }}"><i class="bi bi-mic-fill"></i></button>
+                            </div>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted fw-semibold mb-1">{{ t.label_to }}</label>
-                            <input type="text" class="form-control" name="destination" list="searchCityOptions" value="{{ destination|default:'' }}" autocomplete="off" required>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="searchDest" name="destination" list="searchCityOptions" value="{{ destination|default:'' }}" autocomplete="off" required>
+                                <button type="button" class="btn btn-outline-secondary btn-sm voice-btn" onclick="startGovBusVoice(document.getElementById('searchDest'), this)" title="{{ t.voice_search_tip }}"><i class="bi bi-mic-fill"></i></button>
+                            </div>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted fw-semibold mb-1">{{ t.label_date }}</label>
@@ -57,7 +68,6 @@
                         </div>
                     </div>
 
-                    <!-- Filters Row -->
                     <div class="row g-3 mt-1 align-items-center">
                         <div class="col-md-3">
                             <select class="form-select form-select-sm" name="time_slot">
@@ -109,7 +119,17 @@
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <span class="badge bg-primary-subtle rounded-pill px-3 py-2"><i class="bi bi-signpost-split me-1"></i> {{ route.distance }} km</span>
-                            <span class="text-success fw-bold">₹{{ route.base_fare }}</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-success fw-bold">₹{{ route.base_fare }}</span>
+                                {% if user.is_authenticated %}
+                                <form action="{% url 'toggle_favorite_route' route.id %}" method="POST" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-link p-0 text-danger" title="Save to Favorites">
+                                        <i class="bi bi-heart{% if route.id in fav_route_ids %}-fill{% endif %} fs-5"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </div>
                         <div class="d-flex align-items-center justify-content-between mb-3 flex-grow-1">
                             <h5 class="fw-bold mb-0 text-truncate" title="{{ route.source }}">{{ route.source }}</h5>
@@ -130,17 +150,49 @@
             </div>
             {% empty %}
             <div class="col-12 text-center text-muted py-5">
-                <i class="bi bi-signpost-split display-1 mb-3 text-secondary"></i>
                 <p class="fs-5">No routes available right now.</p>
             </div>
             {% endfor %}
         </div>
     {% else %}
+        {% if matched_routes %}
+            <div class="mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-signpost-split-fill text-danger me-2"></i>Matching Routes &amp; Sequential Stops ({{ matched_routes|length }})</h5>
+                <div class="row g-3">
+                    {% for rt, from_st, to_st, seg_stops in matched_routes %}
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 border-start border-4" style="border-color: #C62828 !important;">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div>
+                                    <a href="{% url 'route_detail' rt.id %}?from={{ source }}&to={{ destination }}" class="fw-bold fs-5 text-decoration-none" style="color: #C62828;">{{ rt.route_name }}</a>
+                                    <span class="badge bg-light text-dark border ms-2">{{ rt.distance }} km &bull; ~{{ rt.estimated_duration }}</span>
+                                    <span class="badge bg-success-subtle text-success ms-1">₹{{ rt.base_fare }}</span>
+                                </div>
+                                <a href="{% url 'route_detail' rt.id %}?from={{ source }}&to={{ destination }}" class="btn btn-sm btn-outline-custom rounded-pill px-3">
+                                    <i class="bi bi-list-ol me-1"></i>View Vertical Timeline
+                                </a>
+                            </div>
+                            <div class="small">
+                                {% for st in seg_stops %}
+                                    <span class="badge {% if forloop.first %}bg-success{% elif forloop.last %}bg-danger{% else %}bg-light text-dark border{% endif %} me-1 mb-1">{{ st.stop_order }}. {{ st.stop_name }}</span>
+                                    {% if not forloop.last %}<i class="bi bi-chevron-right text-muted small me-1"></i>{% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
         {% if not schedules %}
             <div class="text-center py-5 bg-white rounded-4 shadow-sm text-muted">
                 <i class="bi bi-emoji-frown display-1 mb-3 text-warning"></i>
                 <h4>{{ t.no_buses }}</h4>
                 <p>{{ t.no_buses_desc }}</p>
+                <a href="{% url 'smart_planner' %}?source={{ source }}&destination={{ destination }}&travel_date={{ travel_date }}" class="btn btn-primary-custom rounded-pill px-4 mt-2">
+                    <i class="bi bi-signpost-split me-1"></i>Find Transfer / Alternative Routes
+                </a>
             </div>
         {% else %}
             <div class="row g-4">
@@ -149,7 +201,17 @@
                     <div class="card border-0 shadow-sm rounded-4 card-hover overflow-hidden">
                         <div class="row g-0">
                             <div class="col-md-3 bg-light p-4 d-flex flex-column justify-content-center border-end">
-                                <h5 class="fw-bold mb-1" style="color: var(--primary-blue);">{{ schedule.bus.bus_number }}</h5>
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <h5 class="fw-bold mb-1" style="color: var(--primary-blue);">{{ schedule.bus.bus_number }}</h5>
+                                    {% if user.is_authenticated %}
+                                    <form action="{% url 'toggle_favorite_route' schedule.route.id %}" method="POST">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-link p-0 text-danger" title="Save Route">
+                                            <i class="bi bi-heart{% if schedule.route.id in fav_route_ids %}-fill{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
                                 <div class="d-flex flex-wrap gap-1 mb-2">
                                     <span class="badge bg-secondary">{{ schedule.bus.bus_type }}</span>
                                     {% if schedule.status == 'ON_TIME' %}
@@ -160,6 +222,15 @@
                                         <span class="badge bg-info text-dark">{{ t.status_departed }}</span>
                                     {% else %}
                                         <span class="badge bg-danger">{{ t.status_cancelled }}</span>
+                                    {% endif %}
+
+                                    <!-- Crowding Badge -->
+                                    {% if schedule.computed_crowding == 'EMPTY' %}
+                                        <span class="badge bg-success"><i class="bi bi-people me-1"></i>{{ t.crowd_empty }}</span>
+                                    {% elif schedule.computed_crowding == 'MODERATE' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-people-fill me-1"></i>{{ t.crowd_moderate }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="bi bi-people-fill me-1"></i>{{ t.crowd_crowded }}</span>
                                     {% endif %}
                                 </div>
                                 <small class="text-muted mb-2">{{ schedule.bus.bus_name }}</small>
@@ -189,8 +260,13 @@
                                 </div>
                             </div>
                             <div class="col-md-3 p-4 d-flex flex-column justify-content-center align-items-md-end bg-light">
-                                <h3 class="fw-bold text-success mb-1">₹{{ schedule.fare }}</h3>
-                                <p class="text-muted small mb-3">
+                                <h3 class="fw-bold text-success mb-0">₹{{ schedule.fare }}</h3>
+                                {% if ui_mode == 'student' %}
+                                    <small class="text-primary fw-semibold mb-1"><i class="bi bi-mortarboard-fill me-1"></i>Student 25% off at checkout</small>
+                                {% elif ui_mode == 'senior' %}
+                                    <small class="text-dark fw-semibold mb-1"><i class="bi bi-universal-access me-1"></i>Senior 25% off at checkout</small>
+                                {% endif %}
+                                <p class="text-muted small mb-2">
                                     {% if schedule.available_seats > 10 %}
                                         <span class="text-success"><i class="bi bi-person-check-fill"></i> {{ schedule.available_seats }} Seats Left</span>
                                     {% else %}
@@ -279,9 +355,8 @@
             dateInput.setAttribute('min', today);
             if (!dateInput.value) dateInput.value = today;
         }
-        if (returnInput) {
-            returnInput.setAttribute('min', today);
-        }
+        if (returnInput) returnInput.setAttribute('min', today);
+
         function toggleReturn() {
             if (roundTrip && roundTrip.checked) {
                 returnWrap.classList.remove('d-none');
@@ -295,6 +370,19 @@
             roundTrip.addEventListener('change', toggleReturn);
         }
 
+        // Save recent search into localStorage for offline / guest mode
+        const src = "{{ source|escapejs }}";
+        const dst = "{{ destination|escapejs }}";
+        const dt = "{{ travel_date|escapejs }}";
+        if (src && dst) {
+            try {
+                const list = JSON.parse(localStorage.getItem('govbus_recent_searches') || '[]');
+                const filtered = list.filter(x => !(x.source.toLowerCase() === src.toLowerCase() && x.destination.toLowerCase() === dst.toLowerCase()));
+                filtered.unshift({ source: src, destination: dst, date: dt || today });
+                localStorage.setItem('govbus_recent_searches', JSON.stringify(filtered.slice(0, 10)));
+            } catch (e) {}
+        }
+
         document.querySelectorAll('form.route-form').forEach(function(form) {
             if (!form.querySelector('input[name="travel_date"]')) {
                 var input = document.createElement('input');
@@ -305,9 +393,7 @@
             }
         });
 
-        var map = null;
-        var markers = [];
-        var polyline = null;
+        var map = null, markers = [], polyline = null;
         const mapModalEl = document.getElementById('mapModal');
         if (mapModalEl) {
             mapModalEl.addEventListener('shown.bs.modal', function (event) {
@@ -342,14 +428,13 @@
                         const info = `<b>${i + 1}. ${stop.name}</b>` +
                             (stop.arr ? `<br>Arrival: ${stop.arr}` : '') +
                             (stop.dep ? `<br>Departure: ${stop.dep}` : '');
-                        const marker = L.marker([stop.lat, stop.lng]).addTo(map).bindPopup(info);
-                        markers.push(marker);
+                        markers.push(L.marker([stop.lat, stop.lng]).addTo(map).bindPopup(info));
                         latlngs.push([stop.lat, stop.lng]);
                     }
                 });
 
                 if (latlngs.length > 0) {
-                    polyline = L.polyline(latlngs, {color: '#ff6600', weight: 4}).addTo(map);
+                    polyline = L.polyline(latlngs, {color: '#C62828', weight: 4}).addTo(map);
                     map.fitBounds(polyline.getBounds(), {padding: [40, 40]});
                 }
                 setTimeout(function(){ map.invalidateSize(); }, 150);

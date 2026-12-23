@@ -1,10 +1,19 @@
-"""UI language context processor providing lightweight English / Tamil translations."""
+"""UI language, accessibility mode (Student/Senior), and live alerts context processor."""
+from django.utils import timezone
 
 TRANSLATIONS = {
     'en': {
         'brand_tagline': 'Simple. Smart. Connected.',
         'nav_home': 'Home',
-        'nav_search': 'Search Buses',
+        'nav_search': 'Search',
+        'nav_planner': 'Planner',
+        'nav_reminder': 'Stop Alert',
+        'nav_favorites': 'Favorites',
+        'nav_feedback': 'Feedback',
+        'nav_alerts': 'Alerts',
+        'nav_safety': 'Safety / SOS',
+        'nav_offline': 'Offline',
+        'nav_more': 'Smart Tools',
         'nav_about': 'About',
         'nav_contact': 'Contact',
         'nav_dashboard': 'Dashboard',
@@ -27,6 +36,7 @@ TRANSLATIONS = {
         'btn_book_now': 'Book Now',
         'btn_view_seats': 'View Seats',
         'btn_route_map': 'Route Map',
+        'voice_search_tip': 'Speak city name',
         'why_choose': 'Why Choose GovBus?',
         'why_subtitle': 'Experience the best in class public transportation',
         'popular_routes': 'Popular Routes',
@@ -44,13 +54,42 @@ TRANSLATIONS = {
         'status_delayed': 'Delayed',
         'status_departed': 'Departed',
         'status_cancelled': 'Cancelled',
+        'crowd_empty': 'Empty',
+        'crowd_moderate': 'Moderate',
+        'crowd_crowded': 'Crowded',
+        'mode_normal': 'Normal',
+        'mode_student': 'Student Mode',
+        'mode_senior': 'Senior Mode',
+        'planner_title': 'Smart Journey Planner',
+        'planner_subtitle': 'Find the shortest route, least-transfer path, alternative buses & total duration.',
+        'reminder_title': 'Bus Stop Reminder',
+        'reminder_subtitle': 'Select your destination stop and get alerted before you miss it!',
+        'feedback_title': 'User Feedback & Reports',
+        'feedback_subtitle': 'Report incorrect timings, missing routes, or rate our bus services.',
+        'favorites_title': 'Favorites & Recent Searches',
+        'favorites_subtitle': 'Quickly access your saved routes, favorite stops, and past searches.',
+        'alerts_title': 'Live Service Alerts',
+        'alerts_subtitle': 'Real-time delayed, cancelled, and route diversion notifications.',
+        'safety_title': 'Women Safety, SOS & Nearby Hospitals',
+        'safety_subtitle': 'One-tap emergency SOS alert, Tamil Nadu helplines & nearest government hospitals.',
+        'offline_title': 'Offline Mode — Saved Routes',
+        'offline_subtitle': 'Access your saved routes, stops, and emergency numbers even without internet.',
         'lang_toggle_label': 'தமிழ்',
         'lang_toggle_target': 'ta',
+        'speech_lang': 'en-IN',
     },
     'ta': {
         'brand_tagline': 'எளிமை. புத்திசாலித்தனம். இணைப்பு.',
         'nav_home': 'முகப்பு',
-        'nav_search': 'பேருந்து தேடல்',
+        'nav_search': 'தேடல்',
+        'nav_planner': 'பயண திட்டம்',
+        'nav_reminder': 'நிறுத்த அலாரம்',
+        'nav_favorites': 'பிடித்தவை',
+        'nav_feedback': 'கருத்து',
+        'nav_alerts': 'எச்சரிக்கை',
+        'nav_safety': 'பாதுகாப்பு / SOS',
+        'nav_offline': 'ஆஃப்லைன்',
+        'nav_more': 'ஸ்மார்ட் கருவிகள்',
         'nav_about': 'எங்களைப் பற்றி',
         'nav_contact': 'தொடர்பு',
         'nav_dashboard': 'டாஷ்போர்டு',
@@ -73,6 +112,7 @@ TRANSLATIONS = {
         'btn_book_now': 'முன்பதிவு',
         'btn_view_seats': 'இருக்கை தேர்வு',
         'btn_route_map': 'வழித்தடம்',
+        'voice_search_tip': 'ஊரின் பெயரை பேசுங்கள்',
         'why_choose': 'ஏன் GovBus தேர்வு செய்ய வேண்டும்?',
         'why_subtitle': 'சிறந்த பொதுப் போக்குவரத்து அனுபவம்',
         'popular_routes': 'பிரபல வழித்தடங்கள்',
@@ -90,8 +130,29 @@ TRANSLATIONS = {
         'status_delayed': 'தாமதம்',
         'status_departed': 'புறப்பட்டது',
         'status_cancelled': 'ரத்து',
+        'crowd_empty': 'காலியாக உள்ளது',
+        'crowd_moderate': 'மிதமான கூட்டம்',
+        'crowd_crowded': 'அதிக கூட்டம்',
+        'mode_normal': 'சாதாரணம்',
+        'mode_student': 'மாணவர் பயன்முறை',
+        'mode_senior': 'மூத்த குடிமக்கள்',
+        'planner_title': 'ஸ்மார்ட் பயண திட்டமிடுபவர்',
+        'planner_subtitle': 'குறுகிய வழி, குறைவான மாற்றம், மாற்றுப் பேருந்துகள் மற்றும் பயண நேரத்தை காண்க.',
+        'reminder_title': 'பேருந்து நிறுத்த நினைவூட்டி',
+        'reminder_subtitle': 'உங்கள் நிறுத்தத்தை தேர்வு செய்து முன்கூட்டியே அலாரம் பெறுங்கள்!',
+        'feedback_title': 'பயனர் கருத்து மற்றும் புகார்',
+        'feedback_subtitle': 'தவறான நேரம், இல்லாத வழித்தடம் அல்லது சேவை மதிப்பீட்டை தெரிவியுங்கள்.',
+        'favorites_title': 'பிடித்த வழித்தடங்கள் & சமீபத்திய தேடல்கள்',
+        'favorites_subtitle': 'சேமித்த வழித்தடங்கள், நிறுத்தங்கள் மற்றும் முந்தைய தேடல்கள்.',
+        'alerts_title': 'நேரடி சேவை எச்சரிக்கைகள்',
+        'alerts_subtitle': 'தாமதம், ரத்து மற்றும் வழி மாற்ற அறிவிப்புகள்.',
+        'safety_title': 'பெண்கள் பாதுகாப்பு, SOS & மருத்துவமனைகள்',
+        'safety_subtitle': 'அவசர SOS உதவி, தமிழ்நாடு உதவி எண்கள் & அருகிலுள்ள அரசு மருத்துவமனைகள்.',
+        'offline_title': 'ஆஃப்லைன் பயன்முறை — சேமித்த வழிகள்',
+        'offline_subtitle': 'இணையம் இல்லாதபோதும் சேமித்த வழிகள் மற்றும் அவசர எண்களைப் பாருங்கள்.',
         'lang_toggle_label': 'English',
         'lang_toggle_target': 'en',
+        'speech_lang': 'ta-IN',
     },
 }
 
@@ -100,7 +161,28 @@ def ui_language(request):
     lang = request.session.get('ui_lang', 'en')
     if lang not in TRANSLATIONS:
         lang = 'en'
+    ui_mode = request.session.get('ui_mode', 'normal')
+    if ui_mode not in ('normal', 'student', 'senior'):
+        ui_mode = 'normal'
+
+    active_alerts_count = 0
+    top_service_alert = None
+    try:
+        from buses.models import ServiceAlert, Schedule
+        today = timezone.localdate()
+        manual_alerts = ServiceAlert.objects.filter(is_active=True)
+        delayed_count = Schedule.objects.filter(
+            travel_date=today, status__in=['DELAYED', 'CANCELLED'], is_active=True
+        ).count()
+        active_alerts_count = manual_alerts.count() + delayed_count
+        top_service_alert = manual_alerts.first()
+    except Exception:
+        pass
+
     return {
         'ui_lang': lang,
+        'ui_mode': ui_mode,
         't': TRANSLATIONS[lang],
+        'active_alerts_count': active_alerts_count,
+        'top_service_alert': top_service_alert,
     }

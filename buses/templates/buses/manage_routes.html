@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Routes &amp; Stops - Local Bus Navigator{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-signpost-2-fill text-danger me-2"></i>Dynamic Route &amp; Bus Management</h3>
+            <p class="text-muted mb-0">Add routes, stops, buses, timings &amp; fares here — updates appear immediately on the site!</p>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="badge bg-white text-dark border rounded-pill px-3 py-2">{{ routes|length }} Routes</span>
+            <span class="badge bg-white text-dark border rounded-pill px-3 py-2">{{ total_stops }} Stops</span>
+            <span class="badge bg-white text-dark border rounded-pill px-3 py-2">{{ buses|length }} Buses</span>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4 mb-5">
+        <!-- Add New Route -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-danger me-2"></i>Add New Bus Route</h5>
+                <form method="POST" action="{% url 'manage_routes' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_route">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Route Name</label>
+                            {{ route_form.route_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Starting Location</label>
+                            {{ route_form.source }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Destination</label>
+                            {{ route_form.destination }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Distance (km)</label>
+                            {{ route_form.distance }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Duration (mins)</label>
+                            {{ route_form.duration_minutes }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Base Fare (₹)</label>
+                            {{ route_form.base_fare }}
+                        </div>
+                        <div class="col-12 d-flex justify-content-between align-items-center">
+                            <div class="form-check">
+                                {{ route_form.is_active }}
+                                <label class="form-check-label small fw-semibold">Active / Visible to users</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary-custom rounded-pill px-4 fw-bold">
+                                <i class="bi bi-plus-lg me-1"></i>Create Route &amp; Add Stops
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add New Bus -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-bus-front-fill text-danger me-2"></i>Add New Bus</h5>
+                <form method="POST" action="{% url 'manage_routes' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_bus">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Bus Number</label>
+                            {{ bus_form.bus_number }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Type</label>
+                            {{ bus_form.bus_type }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Bus Name</label>
+                            {{ bus_form.bus_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Total Seats</label>
+                            {{ bus_form.total_seats }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Registration No.</label>
+                            {{ bus_form.registration_number }}
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-outline-custom w-100 rounded-pill fw-bold">
+                                <i class="bi bi-plus-lg me-1"></i>Add Bus
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Routes Table -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">All Bus Routes (Dynamic)</h5>
+            <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">View Site</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4">Route Name</th>
+                        <th>From &rarr; To</th>
+                        <th>Stops</th>
+                        <th>Fare</th>
+                        <th>Status</th>
+                        <th class="px-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rt in routes %}
+                    <tr>
+                        <td class="px-4">
+                            <a href="{% url 'route_detail' rt.id %}" class="fw-bold text-decoration-none" style="color:#C62828;">{{ rt.route_name }}</a>
+                            <div class="small text-muted">{{ rt.distance }} km &bull; ~{{ rt.estimated_duration }}</div>
+                        </td>
+                        <td class="small">{{ rt.source }} &rarr; {{ rt.destination }}</td>
+                        <td><span class="badge bg-light text-dark border rounded-pill">{{ rt.stops.count }} stops</span></td>
+                        <td class="fw-bold text-success">₹{{ rt.base_fare }}</td>
+                        <td>
+                            <form method="POST" action="{% url 'manage_routes' %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_route">
+                                <input type="hidden" name="route_id" value="{{ rt.id }}">
+                                <button type="submit" class="btn btn-sm {% if rt.is_active %}btn-success{% else %}btn-secondary{% endif %} rounded-pill px-3 py-0">
+                                    {% if rt.is_active %}Active{% else %}Disabled{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                        <td class="px-4 text-end text-nowrap">
+                            <a href="{% url 'manage_route_stops' rt.id %}" class="btn btn-sm btn-primary-custom rounded-pill px-3 me-1">
+                                <i class="bi bi-list-ol me-1"></i>Stops / Timings
+                            </a>
+                            <a href="{% url 'edit_route' rt.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 me-1" title="Edit Route">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{% url 'manage_routes' %}" class="d-inline" onsubmit="return confirm('Delete route {{ rt.route_name }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_route">
+                                <input type="hidden" name="route_id" value="{{ rt.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Delete Route">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

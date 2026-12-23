@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.feedback_title }} - GovBus{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container">
+        <h3 class="fw-bold mb-1"><i class="bi bi-chat-square-text-fill me-2 text-success"></i>{{ t.feedback_title }}</h3>
+        <p class="text-muted mb-0">{{ t.feedback_subtitle }}</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3">Submit a Report / Feedback</h5>
+                <form method="POST" action="{% url 'feedback_page' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Category</label>
+                        <select name="category" class="form-select" required>
+                            {% for val, label in categories %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Route (optional)</label>
+                        <select name="route_id" class="form-select">
+                            <option value="">-- Not specific / Missing route --</option>
+                            {% for r in routes %}
+                                <option value="{{ r.id }}">{{ r.source }} &rarr; {{ r.destination }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bus (optional)</label>
+                        <select name="bus_id" class="form-select">
+                            <option value="">-- Select bus --</option>
+                            {% for b in buses %}
+                                <option value="{{ b.id }}">{{ b.bus_number }} ({{ b.bus_type }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Subject</label>
+                        <input type="text" name="subject" class="form-control" placeholder="e.g. Wrong departure time at Vridhachalam" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Details</label>
+                        <textarea name="message" class="form-control" rows="3" placeholder="Share exact stop, expected timing, or missing route details..." required></textarea>
+                    </div>
+                    {% if not user.is_authenticated %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email (optional)</label>
+                        <input type="email" name="contact_email" class="form-control" placeholder="you@example.com">
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary-custom btn-lg w-100 rounded-pill fw-bold">Submit Report</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-flag-fill text-warning me-2"></i>Recent Feedback &amp; Reports</h5>
+                {% if not recent_feedback %}
+                    <p class="text-muted mb-0">No reports submitted yet. Be the first to help improve GovBus!</p>
+                {% else %}
+                    <div class="list-group list-group-flush">
+                        {% for fb in recent_feedback %}
+                        <div class="list-group-item px-0 py-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <span class="badge bg-secondary-subtle text-dark me-1">{{ fb.get_category_display }}</span>
+                                    <strong>{{ fb.subject }}</strong>
+                                    <div class="small text-muted mt-1">{{ fb.message }}</div>
+                                    <small class="text-muted">{{ fb.created_at|date:"d M Y H:i" }}{% if fb.route %} &bull; {{ fb.route.source }} &rarr; {{ fb.route.destination }}{% endif %}</small>
+                                </div>
+                                <span class="badge {% if fb.status == 'RESOLVED' %}bg-success{% elif fb.status == 'IN_REVIEW' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} rounded-pill">
+                                    {{ fb.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Recent Passenger Bus Ratings</h5>
+                {% if not recent_reviews %}
+                    <p class="text-muted mb-0">No ratings yet. Rate your bus from <a href="{% url 'my_bookings' %}">My Bookings</a>!</p>
+                {% else %}
+                    {% for rev in recent_reviews %}
+                    <div class="border-bottom py-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ rev.bus.bus_number }} <span class="text-muted fw-normal small">({{ rev.route.source }} &rarr; {{ rev.route.destination }})</span></strong>
+                            <span class="text-warning fw-bold">★ {{ rev.rating }}/5</span>
+                        </div>
+                        {% if rev.comment %}<div class="small text-muted">{{ rev.comment }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

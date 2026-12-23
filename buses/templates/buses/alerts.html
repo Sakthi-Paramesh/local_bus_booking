@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t.alerts_title }} - GovBus{% endblock %}
+
+{% block content %}
+<div class="bg-primary-subtle py-4 mb-4">
+    <div class="container">
+        <h3 class="fw-bold mb-1"><i class="bi bi-bell-fill text-warning me-2"></i>{{ t.alerts_title }}</h3>
+        <p class="text-muted mb-0">{{ t.alerts_subtitle }} ({{ today }})</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    {% if user.is_staff %}
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-megaphone-fill text-primary me-2"></i>Publish New Service Alert (Admin)</h5>
+        <form method="POST" action="{% url 'service_alerts' %}">
+            {% csrf_token %}
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <input type="text" name="title" class="form-control" placeholder="Alert title" required>
+                </div>
+                <div class="col-md-2">
+                    <select name="severity" class="form-select">
+                        {% for val, label in severities %}
+                            <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="route_id" class="form-select">
+                        <option value="">All Routes</option>
+                        {% for r in routes %}
+                            <option value="{{ r.id }}">{{ r.source }} &rarr; {{ r.destination }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="message" class="form-control" placeholder="Details..." required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary-custom w-100 fw-bold">Publish</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <h5 class="fw-bold mb-3">Active Announcements</h5>
+    <div class="row g-3 mb-5">
+        {% for alert in alerts %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 p-4 border-start border-5
+                {% if alert.severity == 'CANCELLED' %}border-danger
+                {% elif alert.severity == 'DELAY' %}border-warning
+                {% elif alert.severity == 'DIVERSION' %}border-primary
+                {% else %}border-info{% endif %}">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="badge {% if alert.severity == 'CANCELLED' %}bg-danger{% elif alert.severity == 'DELAY' %}bg-warning text-dark{% elif alert.severity == 'DIVERSION' %}bg-primary{% else %}bg-info text-dark{% endif %} mb-2">{{ alert.get_severity_display }}</span>
+                        {% if alert.route %}<span class="badge bg-light text-dark border mb-2 ms-1">{{ alert.route.source }} &rarr; {{ alert.route.destination }}</span>{% endif %}
+                        <h5 class="fw-bold mb-1">{{ alert.title }}</h5>
+                        <p class="text-muted mb-1">{{ alert.message }}</p>
+                        <small class="text-muted">{{ alert.created_at|date:"d M Y, H:i" }}</small>
+                    </div>
+                    {% if user.is_staff %}
+                    <form method="POST" action="{% url 'service_alerts' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="resolve">
+                        <input type="hidden" name="alert_id" value="{{ alert.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Dismiss</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="alert alert-success rounded-4">All services are operating normally!</div></div>
+        {% endfor %}
+    </div>
+
+    <h5 class="fw-bold mb-3">Today's Delayed / Cancelled Buses</h5>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4">Bus</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Status</th>
+                        <th>Crowding</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in affected_schedules %}
+                    <tr>
+                        <td class="px-4 fw-bold">{{ s.bus.bus_number }}</td>
+                        <td>{{ s.route.source }} &rarr; {{ s.route.destination }}</td>
+                        <td>{{ s.departure_time|time:"H:i" }}</td>
+                        <td><span class="badge {% if s.status == 'CANCELLED' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill px-3">{{ s.status_display_badge }}</span></td>
+                        <td><span class="badge bg-secondary-subtle text-dark">{{ s.get_crowding_status_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No delayed or cancelled buses right now.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

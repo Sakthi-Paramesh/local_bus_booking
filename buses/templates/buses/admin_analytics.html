@@ -136,12 +136,17 @@
                             <form method="POST" class="d-inline-flex align-items-center gap-1">
                                 {% csrf_token %}
                                 <input type="hidden" name="schedule_id" value="{{ sched.id }}">
-                                <select name="status" class="form-select form-select-sm" style="width: 120px;">
+                                <select name="status" class="form-select form-select-sm" style="width: 112px;">
                                     {% for val, label in status_choices %}
                                         <option value="{{ val }}" {% if sched.status == val %}selected{% endif %}>{{ label }}</option>
                                     {% endfor %}
                                 </select>
-                                <input type="number" name="delay_minutes" value="{{ sched.delay_minutes }}" min="0" max="360" class="form-control form-control-sm" style="width: 72px;" title="Delay minutes">
+                                <select name="crowding_status" class="form-select form-select-sm" style="width: 112px;" title="Crowding">
+                                    {% for val, label in crowding_choices %}
+                                        <option value="{{ val }}" {% if sched.crowding_status == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="number" name="delay_minutes" value="{{ sched.delay_minutes }}" min="0" max="360" class="form-control form-control-sm" style="width: 68px;" title="Delay minutes">
                                 <button type="submit" class="btn btn-sm btn-primary-custom rounded-pill px-3">Save</button>
                             </form>
                         </td>
@@ -177,7 +182,7 @@
                 {
                     label: 'Bookings',
                     data: routeCounts.length ? routeCounts : [0],
-                    backgroundColor: '#ff6600',
+                    backgroundColor: '#C62828',
                     borderRadius: 6
                 },
                 {
@@ -195,7 +200,7 @@
         type: 'doughnut',
         data: {
             labels: busTypeLabels,
-            datasets: [{ data: busTypeCounts, backgroundColor: ['#ff6600', '#0d6efd', '#198754', '#ffc107'] }]
+            datasets: [{ data: busTypeCounts, backgroundColor: ['#C62828', '#0d6efd', '#198754', '#ffc107'] }]
         },
         options: { responsive: true }
     });
@@ -207,8 +212,8 @@
             datasets: [{
                 label: 'Bookings',
                 data: trendCounts,
-                borderColor: '#ff6600',
-                backgroundColor: 'rgba(255,102,0,0.12)',
+                borderColor: '#C62828',
+                backgroundColor: 'rgba(198,40,40,0.14)',
                 fill: true,
                 tension: 0.3
             }]

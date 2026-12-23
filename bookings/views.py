@@ -416,14 +416,14 @@ def ticket_pdf(request, ticket_id):
     # Outer card
     draw.rounded_rectangle([35, 35, W - 35, H - 35], radius=24, fill='#ffffff', outline='#dee2e6', width=3)
     # Header bar
-    draw.rounded_rectangle([35, 35, W - 35, 175], radius=24, fill='#ff6600')
-    draw.rectangle([35, 130, W - 35, 175], fill='#ff6600')
+    draw.rounded_rectangle([35, 35, W - 35, 175], radius=24, fill='#d94f4f')
+    draw.rectangle([35, 130, W - 35, 175], fill='#d94f4f')
     draw.text((W // 2, 85), 'GOVBUS', fill='#ffffff', font=font_title, anchor='mm')
-    draw.text((W // 2, 135), 'DIGITAL BUS E-TICKET  |  TAMIL NADU SMART TRANSIT', fill='#fff0e6', font=font_small, anchor='mm')
+    draw.text((W // 2, 135), 'DIGITAL BUS E-TICKET  |  TAMIL NADU SMART TRANSIT', fill='#fdecec', font=font_small, anchor='mm')
 
     # Ticket number & status
     draw.text((75, 215), 'TICKET NUMBER', fill='#6c757d', font=font_label)
-    draw.text((75, 242), ticket.ticket_number, fill='#ff6600', font=font_h)
+    draw.text((75, 242), ticket.ticket_number, fill='#d94f4f', font=font_h)
 
     status_color = {'CONFIRMED': '#198754', 'COMPLETED': '#0d6efd', 'CANCELLED': '#dc3545'}.get(b.status, '#6c757d')
     draw.rounded_rectangle([W - 255, 218, W - 75, 270], radius=25, fill=status_color)
@@ -432,9 +432,9 @@ def ticket_pdf(request, ticket_id):
     draw.line([(75, 295), (W - 75, 295)], fill='#e9ecef', width=2)
 
     # Route box
-    draw.rounded_rectangle([75, 320, W - 75, 430], radius=16, fill='#fff5ee', outline='#ffd8bf', width=2)
+    draw.rounded_rectangle([75, 320, W - 75, 430], radius=16, fill='#fdf3f3', outline='#f5c9c9', width=2)
     draw.text((110, 350), s.route.source, fill='#212529', font=font_h)
-    draw.text((W // 2, 360), f'--->  {s.route.distance} km  --->', fill='#ff6600', font=font_sub, anchor='mm')
+    draw.text((W // 2, 360), f'--->  {s.route.distance} km  --->', fill='#d94f4f', font=font_sub, anchor='mm')
     draw.text((W - 110, 350), s.route.destination, fill='#212529', font=font_h, anchor='ra')
     draw.text((110, 392), f'Departs: {s.departure_time.strftime("%H:%M")}', fill='#6c757d', font=font_small)
     draw.text((W // 2, 392), f'Duration: {s.route.estimated_duration}', fill='#6c757d', font=font_small, anchor='ma')

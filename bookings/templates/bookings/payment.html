@@ -6,7 +6,7 @@
 <style>
     .payment-card { border-radius: 20px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.12); }
     .payment-header {
-        background: linear-gradient(135deg, #ff6600, #e65100);
+        background: linear-gradient(135deg, #C62828, #9A1E1E);
         border-radius: 20px 20px 0 0;
         padding: 30px;
         color: white;
@@ -30,7 +30,7 @@
     }
     .info-row:last-child { border-bottom: none; }
     .pay-btn {
-        background: linear-gradient(135deg, #ff6b00, #ff8c00);
+        background: linear-gradient(135deg, #C62828, #EF5350);
         border: none;
         color: white;
         font-size: 1.1rem;
@@ -41,7 +41,7 @@
         cursor: pointer;
         transition: transform 0.2s, box-shadow 0.2s;
     }
-    .pay-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,107,0,0.4); }
+    .pay-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(217,79,79,0.38); }
     .secure-badge { color: #28a745; font-size: 0.85rem; }
 </style>
 {% endblock %}
@@ -168,7 +168,7 @@
                 document.getElementById('paymentForm').submit();
             },
             "prefill": { "name": "{{ passenger_name }}", "contact": "{{ passenger_phone }}" },
-            "theme": { "color": "#ff6600" },
+            "theme": { "color": "#C62828" },
             "modal": {
                 "ondismiss": function() {
                     payNowBtn.disabled = false;
