@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ t.reminder_title }} - GovBus{% endblock %}
+{% block title %}{{ t.reminder_title }} - NammaBus{% endblock %}
 
 {% block content %}
 <div class="bg-primary-subtle py-4 mb-4">
@@ -158,7 +158,7 @@
         statusTitle.textContent = `Approaching ${stopName}!`;
         statusDetail.textContent = `Only ${distKm.toFixed(2)} km away — get ready to alight!`;
         if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('GovBus Stop Reminder', { body: `Approaching ${stopName} (${distKm.toFixed(1)} km away).` });
+            new Notification('NammaBus Stop Reminder', { body: `Approaching ${stopName} (${distKm.toFixed(1)} km away).` });
         }
     }
 

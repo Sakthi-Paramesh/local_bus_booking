@@ -418,7 +418,7 @@ def ticket_pdf(request, ticket_id):
     # Header bar
     draw.rounded_rectangle([35, 35, W - 35, 175], radius=24, fill='#d94f4f')
     draw.rectangle([35, 130, W - 35, 175], fill='#d94f4f')
-    draw.text((W // 2, 85), 'GOVBUS', fill='#ffffff', font=font_title, anchor='mm')
+    draw.text((W // 2, 85), 'NAMMABUS', fill='#ffffff', font=font_title, anchor='mm')
     draw.text((W // 2, 135), 'DIGITAL BUS E-TICKET  |  TAMIL NADU SMART TRANSIT', fill='#fdecec', font=font_small, anchor='mm')
 
     # Ticket number & status

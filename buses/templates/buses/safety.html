@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ t.safety_title }} - GovBus{% endblock %}
+{% block title %}{{ t.safety_title }} - NammaBus{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -136,7 +136,7 @@
                 box.classList.remove('d-none', 'alert-light');
                 box.classList.add('alert-danger');
                 const mapsHtml = data.maps_url ? `<br><a href="${data.maps_url}" target="_blank" class="fw-bold">Open Live Location Map &rarr;</a>` : '';
-                const waText = encodeURIComponent(`EMERGENCY SOS from GovBus! Need help. ${data.maps_url || ''}`);
+                const waText = encodeURIComponent(`EMERGENCY SOS from NammaBus! Need help. ${data.maps_url || ''}`);
                 box.innerHTML = `<strong><i class="bi bi-check-circle-fill me-1"></i>SOS Alert #${data.alert_id} Logged!</strong><br>Time: ${data.timestamp}` +
                     (data.emergency_contact ? `<br>Contact: ${data.emergency_contact}` : '') + mapsHtml +
                     `<div class="mt-2 d-flex gap-2 flex-wrap">

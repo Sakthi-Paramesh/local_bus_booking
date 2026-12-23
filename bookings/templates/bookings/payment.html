@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Payment - GovBus{% endblock %}
+{% block title %}Payment - NammaBus{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -158,7 +158,7 @@
             "key": "{{ razorpay_key_id }}",
             "amount": "{{ razorpay_order.amount }}",
             "currency": "INR",
-            "name": "GovBus",
+            "name": "NammaBus",
             "description": "Bus Ticket - {{ schedule.route.source }} to {{ schedule.route.destination }}",
             "order_id": "{{ razorpay_order.id }}",
             "handler": function (response) {

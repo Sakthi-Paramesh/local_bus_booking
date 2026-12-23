@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="nbGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FDECEA"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#nbGrad)"/>
+  <!-- Subtle route pin arch behind bus -->
+  <path d="M14 48C14 38 50 38 50 48" stroke="#EF5350" stroke-width="2.5" stroke-linecap="round" opacity="0.45"/>
+  <!-- Bus body -->
+  <rect x="15" y="13" width="34" height="31" rx="8" fill="#C62828"/>
+  <!-- Windshield -->
+  <rect x="19" y="19" width="26" height="12" rx="3" fill="#FFFFFF"/>
+  <!-- Subtle windshield glint -->
+  <path d="M22 28L28 21H32L26 28H22Z" fill="#FDECEA" opacity="0.8"/>
+  <!-- Top destination bar -->
+  <rect x="24" y="15" width="16" height="2.4" rx="1.2" fill="#FFCDD2"/>
+  <!-- Side mirrors -->
+  <rect x="11" y="21" width="3" height="8" rx="1.5" fill="#9A1E1E"/>
+  <rect x="50" y="21" width="3" height="8" rx="1.5" fill="#9A1E1E"/>
+  <!-- Headlights -->
+  <circle cx="22" cy="38" r="2.8" fill="#FFD54F"/>
+  <circle cx="42" cy="38" r="2.8" fill="#FFD54F"/>
+  <!-- Front grille -->
+  <rect x="27" y="36.6" width="10" height="2.8" rx="1.4" fill="#FFFFFF" opacity="0.9"/>
+  <!-- Wheels -->
+  <rect x="18" y="43" width="7" height="6" rx="2" fill="#1F2428"/>
+  <rect x="39" y="43" width="7" height="6" rx="2" fill="#1F2428"/>
+  <!-- Location spark dot (Namma TN mark) -->
+  <circle cx="32" cy="51.5" r="2.2" fill="#C62828"/>
+</svg>

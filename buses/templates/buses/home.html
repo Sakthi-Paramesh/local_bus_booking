@@ -4,81 +4,86 @@
 <!-- Hero Section -->
 <section class="hero-section position-relative">
     <div class="container">
-        <div class="row mb-4">
-            <div class="col-12 text-center">
-                <h1 class="display-4 fw-bold mb-2">{{ t.hero_title }}</h1>
-                <p class="lead text-white mb-0" style="opacity: 0.95;">{{ t.hero_subtitle }}</p>
-            </div>
-        </div>
+        <div class="row align-items-center">
+            <!-- Compact Square Search Card on Left — Full Red Bus stays visible on Right -->
+            <div class="col-12 col-md-7 col-lg-5 col-xl-4">
+                <div class="mb-3">
+                    <h1 class="h2 fw-bold mb-1">{{ t.hero_title }}</h1>
+                    <p class="small text-white mb-0" style="opacity: 0.95;">{{ t.hero_subtitle }}</p>
+                </div>
 
-        <!-- Search Box -->
-        <div class="row justify-content-center mt-5 pt-4">
-            <div class="col-lg-12 col-xl-11">
-                <div class="card hero-search-card p-3 p-md-4 border-0 shadow-lg text-dark" style="border-radius: 18px;">
+                <div class="card hero-search-card p-3 p-md-4 border-0 shadow-lg text-dark">
                     <form action="{% url 'search' %}" method="GET">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                            <div class="d-flex gap-2">
+                        <!-- Trip Type Toggle -->
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <div class="d-flex gap-1">
                                 <input type="radio" class="btn-check" name="trip_type" id="oneWayOpt" value="oneway" checked>
                                 <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="oneWayOpt">
-                                    <i class="bi bi-arrow-right me-1"></i>{{ t.trip_one_way }}
+                                    {{ t.trip_one_way }}
                                 </label>
                                 <input type="radio" class="btn-check" name="trip_type" id="roundTripOpt" value="round">
                                 <label class="btn btn-sm btn-outline-custom rounded-pill px-3" for="roundTripOpt">
-                                    <i class="bi bi-arrow-left-right me-1"></i>{{ t.trip_round }}
+                                    {{ t.trip_round }}
                                 </label>
-                            </div>
-                            <div class="d-flex gap-1">
-                                <a href="{% url 'set_ui_mode' 'student' %}" class="btn btn-sm {% if ui_mode == 'student' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill px-3">
-                                    <i class="bi bi-mortarboard-fill me-1"></i>{{ t.mode_student }}
-                                </a>
-                                <a href="{% url 'set_ui_mode' 'senior' %}" class="btn btn-sm {% if ui_mode == 'senior' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill px-3">
-                                    <i class="bi bi-universal-access me-1"></i>{{ t.mode_senior }}
-                                </a>
                             </div>
                         </div>
 
-                        <div class="row g-2 align-items-end text-start">
-                            <div class="col-md-3">
-                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-geo-alt-fill text-success me-1"></i>{{ t.label_from }}</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control form-control-lg" id="homeSource" name="source" list="cityOptions" placeholder="Village / City" autocomplete="off" required>
-                                    <button type="button" class="btn btn-outline-secondary voice-btn" onclick="startGovBusVoice(document.getElementById('homeSource'), this)" title="{{ t.voice_search_tip }} ({{ t.speech_lang }})">
-                                        <i class="bi bi-mic-fill"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="col-md-auto d-none d-md-flex align-items-center justify-content-center">
-                                <button type="button" class="btn btn-outline-secondary rounded-circle" style="width: 42px; height: 42px;" id="swapBtn" title="Swap locations">
-                                    <i class="bi bi-arrow-left-right"></i>
+                        <!-- From -->
+                        <div class="mb-2">
+                            <label class="form-label text-dark fw-semibold small mb-1"><i class="bi bi-geo-alt-fill text-success me-1"></i>{{ t.label_from }}</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="homeSource" name="source" list="cityOptions" placeholder="Village / City" autocomplete="off" required>
+                                <button type="button" class="btn btn-outline-secondary btn-sm voice-btn" onclick="startGovBusVoice(document.getElementById('homeSource'), this)" title="{{ t.voice_search_tip }} ({{ t.speech_lang }})">
+                                    <i class="bi bi-mic-fill"></i>
                                 </button>
                             </div>
+                        </div>
 
-                            <div class="col-md-3">
-                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ t.label_to }}</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control form-control-lg" id="homeDest" name="destination" list="cityOptions" placeholder="Destination / Stop" autocomplete="off" required>
-                                    <button type="button" class="btn btn-outline-secondary voice-btn" onclick="startGovBusVoice(document.getElementById('homeDest'), this)" title="{{ t.voice_search_tip }} ({{ t.speech_lang }})">
-                                        <i class="bi bi-mic-fill"></i>
-                                    </button>
-                                </div>
-                            </div>
+                        <!-- Swap Button Centered -->
+                        <div class="text-center my-1">
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle" style="width: 30px; height: 30px; padding: 0;" id="swapBtn" title="Swap locations">
+                                <i class="bi bi-arrow-down-up small"></i>
+                            </button>
+                        </div>
 
-                            <div class="col-md" id="travelDateCol">
-                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-calendar-event-fill text-primary me-1"></i>{{ t.label_date }}</label>
-                                <input type="date" class="form-control form-control-lg" name="travel_date" id="travelDate" style="font-size: 1rem;" required>
-                            </div>
-
-                            <div class="col-md d-none" id="returnDateCol">
-                                <label class="form-label text-dark fw-semibold mb-1"><i class="bi bi-calendar-check-fill text-warning me-1"></i>{{ t.label_return_date }}</label>
-                                <input type="date" class="form-control form-control-lg" name="return_date" id="returnDate" style="font-size: 1rem;">
-                            </div>
-
-                            <div class="col-md-2" id="searchBtnCol">
-                                <button type="submit" class="btn btn-primary-custom btn-lg w-100 fw-bold rounded-pill text-nowrap">
-                                    <i class="bi bi-search me-1"></i>{{ t.btn_search_buses }}
+                        <!-- To -->
+                        <div class="mb-3">
+                            <label class="form-label text-dark fw-semibold small mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ t.label_to }}</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="homeDest" name="destination" list="cityOptions" placeholder="Destination / Stop" autocomplete="off" required>
+                                <button type="button" class="btn btn-outline-secondary btn-sm voice-btn" onclick="startGovBusVoice(document.getElementById('homeDest'), this)" title="{{ t.voice_search_tip }} ({{ t.speech_lang }})">
+                                    <i class="bi bi-mic-fill"></i>
                                 </button>
                             </div>
+                        </div>
+
+                        <!-- Dates -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-12" id="travelDateCol">
+                                <label class="form-label text-dark fw-semibold small mb-1"><i class="bi bi-calendar-event-fill text-primary me-1"></i>{{ t.label_date }}</label>
+                                <input type="date" class="form-control" name="travel_date" id="travelDate" required>
+                            </div>
+                            <div class="col-6 d-none" id="returnDateCol">
+                                <label class="form-label text-dark fw-semibold small mb-1"><i class="bi bi-calendar-check-fill text-warning me-1"></i>{{ t.label_return_date }}</label>
+                                <input type="date" class="form-control" name="return_date" id="returnDate">
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div id="searchBtnCol" class="mb-2">
+                            <button type="submit" class="btn btn-primary-custom w-100 fw-bold rounded-pill py-2">
+                                <i class="bi bi-search me-1"></i>{{ t.btn_search_buses }}
+                            </button>
+                        </div>
+
+                        <!-- Quick Modes -->
+                        <div class="d-flex justify-content-center gap-2 pt-1">
+                            <a href="{% url 'set_ui_mode' 'student' %}" class="btn btn-sm {% if ui_mode == 'student' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill px-2 py-0" style="font-size: 0.78rem;">
+                                <i class="bi bi-mortarboard-fill me-1"></i>{{ t.mode_student }}
+                            </a>
+                            <a href="{% url 'set_ui_mode' 'senior' %}" class="btn btn-sm {% if ui_mode == 'senior' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill px-2 py-0" style="font-size: 0.78rem;">
+                                <i class="bi bi-universal-access me-1"></i>{{ t.mode_senior }}
+                            </a>
                         </div>
                     </form>
 
@@ -274,18 +279,17 @@
         }
 
         function updateTripMode() {
+            var travelCol = document.getElementById('travelDateCol');
             if (roundTripOpt && roundTripOpt.checked) {
+                travelCol.classList.remove('col-12');
+                travelCol.classList.add('col-6');
                 returnCol.classList.remove('d-none');
                 returnInput.required = true;
-                searchBtnCol.classList.remove('col-md-2');
-                searchBtnCol.classList.add('col-md-1');
-                searchBtnCol.querySelector('button').innerHTML = '<i class="bi bi-search"></i>';
             } else {
+                travelCol.classList.remove('col-6');
+                travelCol.classList.add('col-12');
                 returnCol.classList.add('d-none');
                 returnInput.required = false;
-                searchBtnCol.classList.remove('col-md-1');
-                searchBtnCol.classList.add('col-md-2');
-                searchBtnCol.querySelector('button').innerHTML = '<i class="bi bi-search me-1"></i>{{ t.btn_search_buses }}';
             }
         }
         if (oneWayOpt && roundTripOpt) {
