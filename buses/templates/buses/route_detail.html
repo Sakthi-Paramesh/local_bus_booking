@@ -264,8 +264,9 @@
 <script>
     const STOPS = {{ stops_json|safe }};
     const rMap = L.map('routeMap').setView([11.55, 79.35], 11);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19
     }).addTo(rMap);
 
     const pts = [];
